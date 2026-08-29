@@ -19,8 +19,10 @@ export function WalletBar() {
     <div className="walletbar">
       {walletAddress && (
         <>
-          <span title={walletAddress}>{shortAddr(walletAddress)}</span>
-          <span className="sep">∙</span>
+          <span className="addr" title={walletAddress}>
+            {shortAddr(walletAddress)}
+            <span className="sep"> ∙ </span>
+          </span>
           <strong>{fmt(walletBalanceWei)} MON</strong>
           <button className="ghost" onClick={disconnect}>
             Disconnect

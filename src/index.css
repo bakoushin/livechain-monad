@@ -321,6 +321,17 @@ h2 {
 .walletbar .sep {
   color: var(--edge);
 }
+.walletbar .addr,
+.walletbar strong {
+  white-space: nowrap;
+}
+/* on a phone the address is the first thing to go — the balance and the way
+   out are what matter, and the address is one tap away in the wallet app */
+@media (max-width: 420px) {
+  .walletbar .addr {
+    display: none;
+  }
+}
 @media (max-width: 640px) {
   .walletbar {
     justify-content: center;
@@ -403,7 +414,7 @@ h2 {
 }
 .quality-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 10px;
   margin-top: 8px;
 }
@@ -739,4 +750,90 @@ input[type="range"]::-moz-range-thumb {
   color: var(--live);
   background: rgba(53, 208, 127, 0.08);
   border: 1px solid rgba(53, 208, 127, 0.35);
+}
+
+/* narrow screens: stack what wants to be side by side, tighten the gutters */
+@media (max-width: 640px) {
+  .app {
+    padding: 14px 14px 40px;
+  }
+  h1 {
+    font-size: 28px;
+  }
+  .tagline {
+    font-size: 14px;
+  }
+  /* the panels are the whole width of the screen here — their frames add
+     nothing but noise, so the content sits directly on the page */
+  .broadcaster,
+  .vault,
+  .player,
+  .empty-state {
+    background: none;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+  }
+  .vault {
+    margin-top: 18px;
+  }
+  .empty-state,
+  .empty-state.gate {
+    padding: 8px 0 4px;
+  }
+  h2,
+  .section-head {
+    margin: 26px 0 10px;
+  }
+  .grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .tile-sub {
+    font-size: 11px;
+  }
+  .vault-cell-end {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .vault-amount {
+    font-size: 23px;
+  }
+  .lock-slider {
+    flex-wrap: wrap;
+  }
+  .lock-slider input[type="range"] {
+    flex: 1 0 100%;
+  }
+  .lock-amount {
+    flex: 1 1 auto;
+    text-align: left;
+  }
+  .modal {
+    padding: 18px;
+  }
+  .modal-actions .primary,
+  .modal-actions .ghost {
+    flex: 1 1 auto;
+  }
+  .live-stats {
+    gap: 12px 16px;
+  }
+  .live-stats .stop {
+    margin-left: 0;
+    width: 100%;
+  }
+  /* keep camera and chain-decoded mirror side by side — each is only a
+     square, and stacking them buries the second one below the fold */
+  .cam-row {
+    gap: 10px;
+  }
+  .cam-row figure {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+  .cam-row figcaption {
+    font-size: 11px;
+  }
 }
