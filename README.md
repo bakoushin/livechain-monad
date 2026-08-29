@@ -1,32 +1,54 @@
-# React + TypeScript + Vite
+# LiveChain
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Live video where Monad testnet is the only thing between sender and viewer:
+webcam frames are written to the chain as calldata and played back from event
+logs. Entirely client-side — no backend, no indexer, no CDN. Built on the
+measurements in `../video-study/HANDOFF.md`.
 
-Currently, two official plugins are available:
+- **Watch**: one WebSocket subscription to all `FrameCast2` logs + a 100-block
+  `eth_getLogs` backfill. Any `streamId` seen in the last 30 s is live.
+- **Stream**: connect a wallet (chain 10143), sign once to derive a
+  deterministic throwaway session key, fund it with one popup, then a Web
+  Worker signs and submits frames popup-free. Stop returns the remaining MON
+  to your wallet (3 quiet blocks, then a single sweep transaction).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Contract `FrameCast2` (events only, no storage):
+`0x7B52e0022F4Ba5696eA891E4C26074AE90FEE533` on Monad testnet (10143).
 
-## React Compiler
+## Run
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+pnpm install
+pnpm dev          # needs .env — copy .env.example and fill VITE_*
+pnpm build        # typecheck + production bundle
+npx vitest run    # codec + log-decoder unit tests
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Scripts
+
+- `scripts/deploy.sh` — build + deploy `FrameCast2` with `DEPLOYER_PK` from
+  `.env`. The deployer must hold **> 10 MON** (below Monad's reserve floor,
+  balance-reducing txs are throttled).
+- `scripts/test-emitter.mjs` — synthetic broadcaster (plasma + frame counter)
+  for testing the viewer without a camera or wallet:
+  `node scripts/test-emitter.mjs --w 90 --h 90 --fps 3 --minutes 2`
+
+## Deploy (Vercel)
+
+Static SPA: build `pnpm build`, output `dist/`, SPA rewrite in `vercel.json`.
+Set `VITE_RPC_URL`, `VITE_WSS_URL`, `VITE_CONTRACT` in the Vercel project.
+
+## Costs (why the UI shows burn rate)
+
+Monad charges gas on the **limit**, base fee fixed at 100 gwei. A frame costs
+`gas = ceil((24640 + 39.93 × bytes) × 1.02)` at 105 gwei effective:
+
+| preset | px | payload | MON/min |
+|---|---|---|---|
+| Low 2 fps | 45×45 gray | 1013 B | ~0.8 |
+| Standard 3 fps | 90×90 gray | 4050 B | ~3.6 |
+| High 3 fps | 128×128 gray | 8 KB | ~6.8 |
+| Color 3 fps | 90×90 RGB332 | 8.1 KB | ~6.7 |
+
+Testnet-only. Frames are public and permanent. Never paste a real private key
+anywhere near this project.
