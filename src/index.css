@@ -507,13 +507,15 @@ h2 {
   border-radius: 12px;
   padding: 18px;
   margin-top: 20px;
+  container: vault / inline-size;
 }
+/* two columns while they fit; the runway hugs the right edge there and goes
+   left-aligned once it drops under the balance */
 .vault-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
   gap: 16px;
-  flex-wrap: wrap;
 }
 .vault-cell {
   display: flex;
@@ -524,6 +526,7 @@ h2 {
 .vault-cell-end {
   align-items: flex-end;
   text-align: right;
+  margin-left: auto;
 }
 .vault-label {
   font-size: 11px;
@@ -554,6 +557,17 @@ h2 {
   font-size: 12px;
   color: var(--dim);
   font-family: ui-monospace, monospace;
+}
+
+@container vault (max-width: 420px) {
+  .vault-head {
+    grid-template-columns: 1fr;
+  }
+  .vault-cell-end {
+    align-items: flex-start;
+    text-align: left;
+    margin-left: 0;
+  }
 }
 
 /* lock dialog */
@@ -763,23 +777,21 @@ input[type="range"]::-moz-range-thumb {
   .tagline {
     font-size: 14px;
   }
-  /* the panels are the whole width of the screen here — their frames add
-     nothing but noise, so the content sits directly on the page */
+  /* the panels span the screen here, so their outlines add noise — the
+     background alone is enough to separate them */
   .broadcaster,
   .vault,
   .player,
   .empty-state {
-    background: none;
     border: none;
-    border-radius: 0;
-    padding: 0;
+    padding: 14px;
   }
   .vault {
-    margin-top: 18px;
+    margin-top: 16px;
   }
   .empty-state,
   .empty-state.gate {
-    padding: 8px 0 4px;
+    padding: 24px 14px;
   }
   h2,
   .section-head {
@@ -792,9 +804,13 @@ input[type="range"]::-moz-range-thumb {
   .tile-sub {
     font-size: 11px;
   }
-  .vault-cell-end {
-    align-items: flex-start;
-    text-align: left;
+  .go-row {
+    margin-top: 18px;
+  }
+  .primary.go {
+    width: 100%;
+    padding: 15px 24px;
+    font-size: 17px;
   }
   .vault-amount {
     font-size: 23px;
