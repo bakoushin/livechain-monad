@@ -28,8 +28,16 @@ body {
 }
 
 header {
-  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 28px;
+  flex-wrap: wrap;
   margin-bottom: 28px;
+}
+
+.header-main {
+  flex: 1 1 380px;
 }
 
 h1 {
@@ -55,11 +63,10 @@ h1 {
 }
 
 .conn {
-  position: absolute;
-  top: 4px;
-  right: 0;
   font-size: 12px;
   color: var(--dim);
+  text-transform: none;
+  letter-spacing: 0;
 }
 .conn-live::before {
   content: "●";
@@ -79,6 +86,16 @@ h2 {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   margin: 36px 0 12px;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 36px 0 12px;
+}
+.section-head h2 {
+  margin: 0;
 }
 
 .pixelated {
@@ -209,15 +226,35 @@ h2 {
 
 .walletbar {
   display: flex;
-  gap: 20px;
-  align-items: center;
-  margin-top: 14px;
+  gap: 10px;
+  align-items: stretch;
+  flex-wrap: wrap;
   font-size: 13px;
   color: var(--dim);
 }
-.walletbar strong {
+.bal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-width: 150px;
+}
+.bal-label {
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.bal strong {
   color: var(--text);
   font-family: ui-monospace, monospace;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.bal strong.burning {
+  color: var(--warn);
 }
 
 .primary {

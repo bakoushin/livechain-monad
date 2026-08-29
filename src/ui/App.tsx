@@ -16,21 +16,25 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1>
-          LiveChain <span className="badge">Monad testnet</span>
-        </h1>
-        <p className="tagline">
-          Live video where the blockchain is the only thing between sender and viewer — frames are
-          calldata, playback is event logs. No backend, no server, no CDN.
-        </p>
-        <span className={`conn conn-${status}`}>{status}</span>
+        <div className="header-main">
+          <h1>
+            LiveChain <span className="badge">Monad testnet</span>
+          </h1>
+          <p className="tagline">
+            Live video where the blockchain is the only thing between sender and viewer — frames are
+            calldata, playback is event logs. No backend, no server, no CDN.
+          </p>
+        </div>
         <WalletBar />
       </header>
 
       {openStream && <Player streamKey={openStream} onClose={() => setOpenStream(null)} />}
 
       <section>
-        <h2>Live now</h2>
+        <div className="section-head">
+          <h2>Live now</h2>
+          <span className={`conn conn-${status}`}>{status}</span>
+        </div>
         <StreamGrid onOpen={setOpenStream} />
       </section>
 

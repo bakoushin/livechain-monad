@@ -1,6 +1,5 @@
 import { formatEther } from "viem";
-import { connect, useBroadcaster } from "../stream/broadcaster";
-import { hasInjectedWallet } from "../wallet/connect";
+import { useBroadcaster } from "../stream/broadcaster";
 
 function fmt(wei?: bigint): string {
   if (wei === undefined) return "…";
@@ -11,36 +10,25 @@ function shortAddr(a: string): string {
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
 }
 
+// Balances only — connecting happens in the "Go live" section.
 export function WalletBar() {
   const { phase, walletAddress, walletBalanceWei, sessionAddress, sessionBalanceWei } =
     useBroadcaster();
 
-  if (!walletAddress) {
-    return (
-      <div className="walletbar">
-        <button
-          className="primary"
-          disabled={phase === "connecting" || phase === "deriving" || !hasInjectedWallet()}
-          onClick={() => void connect()}
-        >
-          {phase === "connecting"
-            ? "Connecting…"
-            : phase === "deriving"
-              ? "Sign to derive session key…"
-              : "Connect wallet"}
-        </button>
-        {!hasInjectedWallet() && <span className="tile-sub">No injected wallet found</span>}
-      </div>
-    );
-  }
+  if (!walletAddress) return null;
+
   return (
     <div className="walletbar">
-      <span title={walletAddress}>
-        wallet <strong>{shortAddr(walletAddress)}</strong> · {fmt(walletBalanceWei)} MON
+      <span className="bal" title={walletAddress}>
+        <span className="bal-label">wallet · {shortAddr(walletAddress)}</span>
+        <strong>{fmt(walletBalanceWei)} MON</strong>
       </span>
       {sessionAddress && (
-        <span title={sessionAddress}>
-          session key <strong>{shortAddr(sessionAddress)}</strong> · {fmt(sessionBalanceWei)} MON
+        <span className="bal" title={sessionAddress}>
+          <span className="bal-label">session key · {shortAddr(sessionAddress)}</span>
+          <strong className={phase === "live" ? "burning" : undefined}>
+            {fmt(sessionBalanceWei)} MON
+          </strong>
         </span>
       )}
     </div>
