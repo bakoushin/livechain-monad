@@ -9,6 +9,7 @@ import {
 import { startCapture, type CaptureHandle } from "../stream/capture";
 import {
   connect,
+  deriveKey,
   fund,
   ownStreamKey,
   pushFrame,
@@ -21,6 +22,10 @@ import { hasInjectedWallet } from "../wallet/connect";
 import { subscribeFrames, useRegistry } from "../watch/registry";
 import { paintFrame } from "./paint";
 import { useTabHidden } from "./HiddenTabBanner";
+
+function shortAddr(a: string): string {
+  return `${a.slice(0, 6)}…${a.slice(-4)}`;
+}
 
 function LiveMirror({ streamKey }: { streamKey: string }) {
   // "as viewers see it" — decoded from the real log subscription, not loopback
@@ -76,17 +81,17 @@ export function Broadcaster() {
   if (!state.walletAddress) {
     return (
       <div className="empty-state">
+        <button
+          className="primary"
+          disabled={!hasInjectedWallet() || state.phase === "connecting"}
+          onClick={() => void connect()}
+        >
+          {state.phase === "connecting" ? "Connecting…" : "Connect wallet to go live"}
+        </button>
         <p>
           Streaming writes each webcam frame to Monad testnet as calldata, signed popup-free by a
           throwaway session key derived from one wallet signature.
         </p>
-        <button className="primary" disabled={!hasInjectedWallet()} onClick={() => void connect()}>
-          {state.phase === "connecting"
-            ? "Connecting…"
-            : state.phase === "deriving"
-              ? "Check your wallet — sign to derive the session key"
-              : "Connect wallet to go live"}
-        </button>
         {!hasInjectedWallet() && (
           <p className="tile-sub">No injected wallet found — install MetaMask.</p>
         )}
@@ -95,8 +100,39 @@ export function Broadcaster() {
     );
   }
 
+  // wallet is in, session key is not: the one signature still has to happen
+  if (!state.sessionAddress) {
+    return (
+      <div className="empty-state">
+        <button
+          className="primary"
+          disabled={state.phase === "deriving"}
+          onClick={() => void deriveKey()}
+        >
+          {state.phase === "deriving"
+            ? "Check your wallet — sign to continue"
+            : "Sign to create your session key"}
+        </button>
+        <p>
+          One signature derives a throwaway session key — deterministic, so the same wallet always
+          gets the same key back. It signs frames inside a worker, so streaming needs no further
+          popups. Nothing is sent on chain by this step.
+        </p>
+        {state.error && <p className="warn">{state.error}</p>}
+      </div>
+    );
+  }
+
   return (
     <div className="broadcaster">
+      <div className="session-row">
+        <span className="bal-label" title={state.sessionAddress}>
+          session key · {shortAddr(state.sessionAddress)}
+        </span>
+        <strong className={live ? "burning" : undefined}>
+          {state.sessionBalanceWei === undefined ? "…" : sessionMon.toFixed(3)} MON
+        </strong>
+      </div>
       {state.error && <div className="banner warn">{state.error}</div>}
       {state.stopReason && (
         <div className="banner warn">stream auto-stopped ({state.stopReason})</div>

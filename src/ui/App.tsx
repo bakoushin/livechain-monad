@@ -16,6 +16,7 @@ export default function App() {
   return (
     <div className="app">
       <header>
+        <WalletBar />
         <div className="header-main">
           <h1>
             LiveChain <span className="badge">Monad testnet</span>
@@ -25,7 +26,6 @@ export default function App() {
             calldata, playback is event logs. No backend, no server, no CDN.
           </p>
         </div>
-        <WalletBar />
       </header>
 
       {openStream && <Player streamKey={openStream} onClose={() => setOpenStream(null)} />}
@@ -33,7 +33,7 @@ export default function App() {
       <section>
         <div className="section-head">
           <h2>Live now</h2>
-          <span className={`conn conn-${status}`}>{status}</span>
+          <span className={`conn conn-${status}`} title={`log subscription: ${status}`} />
         </div>
         <StreamGrid onOpen={setOpenStream} />
       </section>
@@ -43,10 +43,7 @@ export default function App() {
         <Broadcaster />
       </section>
 
-      <footer>
-        Testnet-only. Frames are public and permanent. Never send real funds to anything on this
-        page.
-      </footer>
+      <footer>Testnet-only. Frames are public and permanent.</footer>
     </div>
   );
 }

@@ -17,6 +17,8 @@ import type { FromWorker, ToWorker, WorkerStats } from "../worker/protocol";
 export type Phase =
   | "idle"
   | "connecting"
+  // wallet connected, session key not derived yet (signature pending, refused or failed)
+  | "connected"
   | "deriving"
   | "ready"
   | "funding"
@@ -63,8 +65,13 @@ export const useBroadcaster = create<BroadcasterState>(() => ({
 
 const set = useBroadcaster.setState;
 
+if (import.meta.env.DEV) (globalThis as Record<string, unknown>).__lc = useBroadcaster;
+
 function fail(e: unknown) {
-  set({ phase: session ? "ready" : "idle", error: String((e as Error).message ?? e) });
+  set({
+    phase: session ? "ready" : wallet ? "connected" : "idle",
+    error: String((e as Error).message ?? e),
+  });
 }
 
 async function refreshBalances() {
@@ -85,9 +92,8 @@ export async function connect(): Promise<void> {
   try {
     const { client, address } = await connectWallet();
     wallet = client;
-    set({ walletAddress: address, phase: "deriving" });
-    session = await deriveSessionKey(client, address);
-    set({ sessionAddress: session.account.address, phase: "ready" });
+    // wallet balance is shown from here on — the signature below can take a while
+    set({ walletAddress: address, phase: "connected" });
     clearInterval(balanceTimer);
     balanceTimer = setInterval(refreshBalances, 3000);
     void refreshBalances();
@@ -96,7 +102,53 @@ export async function connect(): Promise<void> {
     session = undefined;
     set({ phase: "idle", walletAddress: undefined, sessionAddress: undefined });
     fail(e);
+    return;
   }
+  await deriveKey();
+}
+
+/** Second half of connecting: one signature -> the deterministic session key. Retryable. */
+export async function deriveKey(): Promise<void> {
+  const s = useBroadcaster.getState();
+  if (!wallet || !s.walletAddress) return;
+  set({ phase: "deriving", error: undefined });
+  try {
+    session = await deriveSessionKey(wallet, s.walletAddress);
+    set({ sessionAddress: session.account.address, phase: "ready" });
+    void refreshBalances();
+  } catch (e) {
+    session = undefined;
+    set({ sessionAddress: undefined, sessionBalanceWei: undefined });
+    fail(e);
+  }
+}
+
+export function disconnect(): void {
+  if (useBroadcaster.getState().phase === "live") stopStreaming();
+  clearInterval(balanceTimer);
+  balanceTimer = undefined;
+  unsubOwnFrames?.();
+  unsubOwnFrames = undefined;
+  worker?.terminate();
+  worker = undefined;
+  wallet = undefined;
+  session = undefined;
+  // the session key is re-derived from the same wallet signature, so any leftover
+  // balance is recoverable by reconnecting — nothing is stranded here
+  set({
+    phase: "idle",
+    walletAddress: undefined,
+    walletBalanceWei: undefined,
+    sessionAddress: undefined,
+    sessionBalanceWei: undefined,
+    stats: undefined,
+    latencyMs: undefined,
+    achievedFps: undefined,
+    error: undefined,
+    sweptMon: undefined,
+    stopReason: undefined,
+    wasHiddenWhileLive: false,
+  });
 }
 
 export async function fund(amountMon: number): Promise<void> {
