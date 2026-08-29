@@ -41,11 +41,15 @@ function QualityCard({ id, active }: { id: PresetId; active: boolean }) {
       onClick={() => useBroadcaster.setState({ presetId: id })}
     >
       <canvas ref={ref} className="pixelated" />
-      <span className="qcard-name">{p.name}</span>
-      <span className="qcard-spec">
-        {p.width}×{p.height} · {p.bpp === 8 ? "colour" : "16 greys"}
-        <br />
-        {p.fps} fps · {monPerMinute(p).toFixed(2)} MON/min
+      <span className="qcard-text">
+        <span className="qcard-name">
+          {p.width}×{p.height}
+        </span>
+        <span className="qcard-spec">
+          {p.bpp === 8 ? "Color" : "Grayscale"}
+          <br />
+          {p.fps} fps · {monPerMinute(p).toFixed(2)} MON/min
+        </span>
       </span>
     </button>
   );
@@ -199,7 +203,7 @@ export function Broadcaster() {
                   : fmtRunway(runwayMin)}
               </span>
               <span className="vault-sub">
-                {preset.label.split(" —")[0]} · {costPerMin.toFixed(2)} MON/min
+                {preset.name} · {costPerMin.toFixed(2)} MON/min
               </span>
             </div>
           </div>

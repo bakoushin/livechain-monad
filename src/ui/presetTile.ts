@@ -1,13 +1,12 @@
-// Preset thumbnails: a tiny first-person corridor in the 8-bit style of early
-// DOS shooters, drawn at the preset's real resolution and pushed through the
-// real codec — so each tile shows exactly what that quality looks like on chain.
+// Preset thumbnails: an invented sprite face in the style of an early-90s
+// status-bar portrait, drawn at the preset's real resolution and pushed through
+// the real codec — so each tile shows exactly what that quality looks like on
+// chain: chunkier at 45x45, dithered greys at 4bpp, RGB332 hues at 8bpp.
 
 import { paintToImageData, quantise, type Bpp } from "../chain/codec";
 
-type Rect = (x: number, y: number, w: number, h: number, color: string) => void;
-
-function drawScene(g: CanvasRenderingContext2D, w: number, h: number) {
-  const r: Rect = (x, y, rw, rh, color) => {
+function drawFace(g: CanvasRenderingContext2D, w: number, h: number) {
+  const r = (x: number, y: number, rw: number, rh: number, color: string) => {
     g.fillStyle = color;
     g.fillRect(
       Math.round(x * w),
@@ -16,69 +15,70 @@ function drawScene(g: CanvasRenderingContext2D, w: number, h: number) {
       Math.max(1, Math.round(rh * h)),
     );
   };
-  const poly = (pts: [number, number][], color: string) => {
+  const e = (cx: number, cy: number, rx: number, ry: number, color: string) => {
     g.fillStyle = color;
     g.beginPath();
-    pts.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h)));
-    g.closePath();
+    g.ellipse(cx * w, cy * h, rx * w, ry * h, 0, 0, Math.PI * 2);
     g.fill();
   };
 
-  // ceiling and floor meet at the horizon
-  r(0, 0, 1, 0.5, "#2f3444");
-  r(0, 0.5, 1, 0.5, "#6d5735");
+  const SKIN = "#f0c091";
+  const SHADE = "#cf9265";
+  const INK = "#1c1610";
+  const HAIR = "#7a4a22";
 
-  // side walls converging on the far end of the corridor
-  poly(
-    [
-      [0, 0],
-      [0.32, 0.3],
-      [0.32, 0.7],
-      [0, 1],
-    ],
-    "#3d4453",
-  );
-  poly(
-    [
-      [1, 0],
-      [0.68, 0.3],
-      [0.68, 0.7],
-      [1, 1],
-    ],
-    "#8f9ab1",
-  );
+  // panel
+  r(0, 0, 1, 1, "#4e5a75");
+  r(0, 0, 1, 0.04, "#2a3247");
+  r(0, 0.96, 1, 0.04, "#2a3247");
 
-  // far wall with two brick seams
-  r(0.32, 0.3, 0.36, 0.4, "#68738a");
-  r(0.32, 0.43, 0.36, 0.015, "#4f596b");
-  r(0.32, 0.57, 0.36, 0.015, "#4f596b");
+  // shoulders in a dark uniform
+  e(0.5, 1.04, 0.44, 0.32, INK);
+  e(0.5, 1.05, 0.41, 0.3, "#25457a");
+  r(0.45, 0.78, 0.1, 0.14, "#16233b"); // collar opening
 
-  // door, straight out of a 1992 corridor
-  r(0.42, 0.4, 0.16, 0.3, "#2b5384");
-  r(0.42, 0.4, 0.16, 0.035, "#9cc0e8");
-  r(0.4975, 0.4, 0.008, 0.3, "#24486f");
-  r(0.44, 0.52, 0.025, 0.035, "#e8c33a");
+  // neck
+  r(0.42, 0.6, 0.16, 0.22, INK);
+  r(0.435, 0.6, 0.13, 0.21, SHADE);
 
-  // wall torch — the warm hue the colour preset gets to keep
-  r(0.78, 0.35, 0.035, 0.11, "#4a3a2a");
-  r(0.765, 0.26, 0.06, 0.1, "#ff8c1a");
-  r(0.78, 0.235, 0.03, 0.06, "#ffe066");
+  // head
+  e(0.5, 0.46, 0.26, 0.31, INK);
+  e(0.5, 0.46, 0.24, 0.29, SKIN);
+  e(0.262, 0.5, 0.035, 0.055, SKIN); // ears
+  e(0.738, 0.5, 0.035, 0.055, SKIN);
 
-  // a guard, holding the corridor
-  const gx = 0.28;
-  r(gx + 0.015, 0.555, 0.06, 0.025, "#33343f");
-  r(gx + 0.015, 0.58, 0.06, 0.055, "#e0a878");
-  r(gx, 0.635, 0.09, 0.15, "#2f5fa0");
-  r(gx + 0.09, 0.67, 0.05, 0.02, "#33343f");
-  r(gx, 0.785, 0.035, 0.07, "#23262e");
-  r(gx + 0.055, 0.785, 0.035, 0.07, "#23262e");
+  // hair: a cap laid over the top of the head
+  e(0.5, 0.33, 0.258, 0.245, HAIR);
+  e(0.5, 0.53, 0.235, 0.25, SKIN);
+  r(0.26, 0.36, 0.045, 0.13, HAIR); // sideburns
+  r(0.695, 0.36, 0.045, 0.13, HAIR);
 
-  // gold on the floor
-  r(0.62, 0.85, 0.07, 0.05, "#e8c33a");
-  r(0.62, 0.85, 0.07, 0.014, "#fff0a8");
+  // brow line, low and heavy
+  r(0.335, 0.4, 0.13, 0.04, "#4a2c12");
+  r(0.535, 0.4, 0.13, 0.04, "#4a2c12");
+
+  // eyes
+  e(0.4, 0.465, 0.055, 0.042, "#f2f2f2");
+  e(0.6, 0.465, 0.055, 0.042, "#f2f2f2");
+  e(0.405, 0.47, 0.026, 0.03, "#1b2438");
+  e(0.595, 0.47, 0.026, 0.03, "#1b2438");
+
+  // nose and its shadow
+  e(0.5, 0.555, 0.042, 0.055, SHADE);
+  r(0.465, 0.585, 0.018, 0.016, "#8d5c39");
+  r(0.517, 0.585, 0.018, 0.016, "#8d5c39");
+
+  // a grin with teeth
+  r(0.4, 0.635, 0.2, 0.05, "#5e2a1e");
+  r(0.42, 0.638, 0.16, 0.018, "#efe6d8");
+
+  // cheeks and a shadow under the jaw
+  e(0.315, 0.55, 0.045, 0.05, SHADE);
+  e(0.685, 0.55, 0.045, 0.05, SHADE);
+  e(0.5, 0.735, 0.13, 0.03, SHADE);
 }
 
-/** Draws the scene at (width x height), quantised to bpp, into `canvas`. */
+/** Draws the sprite at (width x height), quantised to bpp, into `canvas`. */
 export function renderPresetTile(
   canvas: HTMLCanvasElement,
   width: number,
@@ -90,7 +90,7 @@ export function renderPresetTile(
   scene.height = height;
   const g = scene.getContext("2d");
   if (!g) return;
-  drawScene(g, width, height);
+  drawFace(g, width, height);
 
   const payload = quantise(g.getImageData(0, 0, width, height).data, width, height, bpp);
 
