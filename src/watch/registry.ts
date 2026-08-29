@@ -87,30 +87,38 @@ function estimateFps(key: string, sentAtMs: number): number {
   return median > 0 ? 1000 / median : 0;
 }
 
+// At 25 fps a store write per frame would re-render the grid 25 times a
+// second for nothing: thumbnails repaint at 1 fps and players take frames off
+// the side channel. Writes are throttled; delivery to listeners is not.
+const STORE_TICK_MS = 250;
+
 function ingest(log: RawLog) {
   const frame = decodeFrameLog(log);
   if (frame) {
     const key = frame.streamId.toString();
     if (suppressed(key)) return;
     const now = Date.now();
+    const listeners = frameListeners.get(key);
+    if (listeners) for (const fn of listeners) fn(frame);
+    const prev = useRegistry.getState().streams[key];
+    const fps = estimateFps(key, frame.sentAtMs);
+    if (prev && now - prev.lastSeenAt < STORE_TICK_MS) return;
     useRegistry.setState((s) => {
-      const prev = s.streams[key];
+      const cur = s.streams[key];
       return {
         streams: {
           ...s.streams,
           [key]: {
             id: key,
             streamId: frame.streamId,
-            meta: prev?.meta,
+            meta: cur?.meta,
             lastSeenAt: now,
             lastFrame: frame,
-            fpsEstimate: estimateFps(key, frame.sentAtMs),
+            fpsEstimate: fps,
           },
         },
       };
     });
-    const listeners = frameListeners.get(key);
-    if (listeners) for (const fn of listeners) fn(frame);
     return;
   }
   const meta = decodeStreamMetaLog(log);

@@ -50,7 +50,7 @@ export const WARMUP_BLOCKS = 3; // newly funded account must wait this long
 export const REANNOUNCE_MS = 45_000; // keep meta inside the backfill window
 
 // --- Presets ---------------------------------------------------------------
-export type PresetId = "low" | "standard" | "high" | "color";
+export type PresetId = "low" | "sharp" | "smooth" | "color";
 
 export interface Preset {
   id: PresetId;
@@ -84,14 +84,17 @@ function preset(
   };
 }
 
+// A cost ladder, cheapest to dearest. Frame rate is the expensive axis: at a
+// fixed size, doubling fps doubles MON/min, so the top tier is a burst, not a
+// setting you leave running. MON/min at 105 gwei: 0.84 / 11.31 / 17.96 / 55.92.
 export const PRESETS: Record<PresetId, Preset> = {
   low: preset("low", "Low", "Low — 45×45 gray, 2 fps", 45, 4, 2),
-  standard: preset("standard", "Standard", "Standard — 90×90 gray, 3 fps", 90, 4, 3),
-  high: preset("high", "High", "High — 128×128 gray, 3 fps", 128, 4, 3),
-  color: preset("color", "Color", "Color — 90×90 RGB, 3 fps", 90, 8, 3),
+  sharp: preset("sharp", "Sharp", "Sharp — 128×128 gray, 5 fps", 128, 4, 5),
+  smooth: preset("smooth", "Smooth", "Smooth — 90×90 gray, 15 fps", 90, 4, 15),
+  color: preset("color", "Color", "Color — 90×90 RGB, 25 fps", 90, 8, 25),
 };
 
-export const DEFAULT_PRESET: PresetId = "standard";
+export const DEFAULT_PRESET: PresetId = "sharp";
 
 export function monPerMinute(p: Preset): number {
   return Number(weiPerFrame(p.payloadBytes)) / 1e18 * p.fps * 60;

@@ -68,15 +68,21 @@ function QualityCard({
 /** Modal: pick an amount and move it from the wallet into the session key. */
 function LockDialog({
   spendable,
+  costPerMin,
   phase,
   onClose,
 }: {
   spendable: number;
+  costPerMin: number;
   phase: Phase;
   onClose: () => void;
 }) {
   const lockable = Math.floor(spendable);
-  const [lockMon, setLockMon] = useState(() => Math.min(2, lockable));
+  // default to roughly two minutes at the chosen quality — a flat 2 MON means
+  // four hours at 45x45 and two seconds at 90x90 colour
+  const [lockMon, setLockMon] = useState(() =>
+    Math.min(lockable, Math.max(MIN_LOCK_MON, Math.ceil(costPerMin * 2))),
+  );
   const amount = Math.min(Math.round(lockMon), lockable);
   const sliderMax = Math.max(lockable, MIN_LOCK_MON);
   const busy = phase === "funding" || phase === "warming";
@@ -351,6 +357,7 @@ export function Broadcaster() {
       {lockOpen && (
         <LockDialog
           spendable={spendable}
+          costPerMin={costPerMin}
           phase={state.phase}
           onClose={() => setLockOpen(false)}
         />

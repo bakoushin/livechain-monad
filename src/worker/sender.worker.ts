@@ -121,14 +121,32 @@ function sendStats() {
   });
 }
 
+let resetting = false;
+
+// A failed send leaves a hole in the nonce sequence, so everything already in
+// flight behind it is stranded. Start a new generation (which orphans those
+// results), let the outstanding requests settle, then re-read the chain.
 async function resetAfterError(gen: number) {
+  if (gen !== generation || resetting) return;
+  resetting = true;
+  generation++;
   queue.length = 0;
   try {
-    if (gen === generation) nonce = await readPendingNonce();
+    await new Promise((r) => setTimeout(r, 300));
+    nonce = await readPendingNonce();
   } catch {
     // next send will fail and retry the reset
+  } finally {
+    resetting = false;
   }
 }
+
+// Signing is sequential (it assigns the nonce, so order must hold) but the
+// sends are not: awaiting each eth_sendRawTransaction caps the stream at one
+// frame per round trip — ~26 fps on a 39 ms link, ~7 fps on a 150 ms one.
+// Keeping a few sends outstanding decouples the frame rate from latency.
+const SEND_WINDOW = 6;
+let inFlight = 0;
 
 async function pump() {
   if (pumping) return;
@@ -136,26 +154,67 @@ async function pump() {
   const gen = generation;
   try {
     while (running && gen === generation && queue.length > 0) {
+      if (resetting) {
+        await new Promise((r) => setTimeout(r, 50));
+        continue;
+      }
+      if (inFlight >= SEND_WINDOW) {
+        await new Promise((r) => setTimeout(r, 2));
+        continue;
+      }
       // fell behind: drop the oldest UNSIGNED frames (no nonce consumed, no gap)
-      while (queue.length > 2) queue.shift();
+      while (queue.length > SEND_WINDOW) queue.shift();
       const item = queue.shift()!;
       const data = encodeFunctionData({
         abi: frameCast2Abi,
         functionName: "frame",
         args: [BigInt(cfg!.streamId), item.seq, BigInt(Date.now()), `0x${toHex(item.payload)}`],
       });
+
+      let raw: `0x${string}`;
       try {
-        const at = Date.now();
-        await signAndSend(data, frameGas);
-        lastSendAt = at;
-        accepted++;
-        acceptTimes.push(at);
-        post({ type: "submitted", seq: item.seq, at });
+        raw = await account!.signTransaction({
+          chainId,
+          to: contract,
+          data,
+          gas: frameGas,
+          nonce: nonce++,
+          value: 0n,
+          type: "eip1559",
+          ...fees,
+        });
       } catch (e) {
         rejected++;
         post({ type: "error", message: `frame ${item.seq}: ${String((e as Error).message).slice(0, 140)}` });
         await resetAfterError(gen);
+        continue;
       }
+      if (!running || gen !== generation) break;
+
+      const at = Date.now();
+      lastSendAt = at;
+      inFlight++;
+      void rpc("eth_sendRawTransaction", [raw])
+        .then(() => {
+          if (gen !== generation) return;
+          accepted++;
+          acceptTimes.push(at);
+          post({ type: "submitted", seq: item.seq, at });
+        })
+        .catch((e) => {
+          if (gen !== generation) return;
+          rejected++;
+          post({
+            type: "error",
+            message: `frame ${item.seq}: ${String((e as Error).message).slice(0, 140)}`,
+          });
+          // a rejected send leaves a nonce gap that would strand everything
+          // behind it — start a fresh generation and re-read the chain's nonce
+          void resetAfterError(gen);
+        })
+        .finally(() => {
+          inFlight--;
+        });
     }
   } finally {
     pumping = false;
