@@ -43,7 +43,8 @@ export const SWEEP_GAS = 21_000n;
 export const SWEEP_RESERVE_WEI = SWEEP_GAS * FEE_CAP_GWEI * GWEI;
 
 // --- Protocol timings ------------------------------------------------------
-export const LIVE_WINDOW_MS = 30_000; // streamId seen within this = live
+export const LIVE_WINDOW_MS = 8_000; // streamId seen within this = live
+export const PRUNE_TICK_MS = 1_000; // how often liveness is re-checked
 export const BACKFILL_BLOCKS = 100n; // eth_getLogs hard cap per query
 export const WARMUP_BLOCKS = 3; // newly funded account must wait this long
 export const REANNOUNCE_MS = 45_000; // keep meta inside the backfill window

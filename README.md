@@ -6,7 +6,7 @@ logs. Entirely client-side — no backend, no indexer, no CDN. Built on the
 measurements in `../video-study/HANDOFF.md`.
 
 - **Watch**: one WebSocket subscription to all `FrameCast2` logs + a 100-block
-  `eth_getLogs` backfill. Any `streamId` seen in the last 30 s is live.
+  `eth_getLogs` backfill. Any `streamId` seen in the last 8 s is live (pruned on a 1 s tick).
 - **Stream**: connect a wallet (chain 10143), sign once to derive a
   deterministic throwaway session key, fund it with one popup, then a Web
   Worker signs and submits frames popup-free. Stop returns the remaining MON

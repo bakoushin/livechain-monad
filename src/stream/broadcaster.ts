@@ -11,7 +11,7 @@ import { CHAIN_ID, DEFAULT_PRESET, PRESETS, type PresetId } from "../chain/const
 import { CONFIG } from "../config";
 import { connectWallet } from "../wallet/connect";
 import { deriveSessionKey, fundSession, waitForWarmup, type SessionKey } from "../wallet/session";
-import { subscribeFrames } from "../watch/registry";
+import { dropStream, subscribeFrames } from "../watch/registry";
 import type { FromWorker, ToWorker, WorkerStats } from "../worker/protocol";
 
 export type Phase =
@@ -269,6 +269,9 @@ export function pushFrame(payload: Uint8Array): void {
 export function stopStreaming(): void {
   unsubOwnFrames?.();
   unsubOwnFrames = undefined;
+  // we know this one has ended — don't make viewers of our own tab wait it out
+  const key = ownStreamKey();
+  if (key) dropStream(key);
   send({ type: "stop" });
 }
 

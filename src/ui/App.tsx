@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useBroadcaster } from "../stream/broadcaster";
 import { startRegistry, useRegistry } from "../watch/registry";
 import { Broadcaster } from "./Broadcaster";
 import { Player } from "./Player";
@@ -9,10 +10,16 @@ import { WalletBar } from "./WalletBar";
 export default function App() {
   const [openStream, setOpenStream] = useState<string | null>(null);
   const status = useRegistry((s) => s.status);
+  const broadcasting = useBroadcaster((s) => s.phase === "live");
 
   useEffect(() => {
     startRegistry();
   }, []);
+
+  // going live closes any player you had open — the grid is hidden behind it
+  useEffect(() => {
+    if (broadcasting) setOpenStream(null);
+  }, [broadcasting]);
 
   return (
     <div className="app">
@@ -31,13 +38,16 @@ export default function App() {
 
       {openStream && <Player streamKey={openStream} onClose={() => setOpenStream(null)} />}
 
-      <section>
-        <div className="section-head">
-          <h2>Live now</h2>
-          <span className={`conn conn-${status}`} title={`log subscription: ${status}`} />
-        </div>
-        <StreamGrid onOpen={setOpenStream} />
-      </section>
+      {/* while you're broadcasting, the grid is noise — you're the stream */}
+      {!broadcasting && (
+        <section>
+          <div className="section-head">
+            <h2>Live now</h2>
+            <span className={`conn conn-${status}`} title={`log subscription: ${status}`} />
+          </div>
+          <StreamGrid onOpen={setOpenStream} />
+        </section>
+      )}
 
       <section>
         <h2>Go live</h2>

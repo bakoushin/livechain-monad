@@ -1,4 +1,4 @@
-// Stream registry: which streamIds are live (seen in the last 30 s), their
+// Stream registry: which streamIds are live (seen inside LIVE_WINDOW_MS), their
 // meta, and their latest decoded frame (for grid thumbnails). High-frequency
 // per-frame delivery to open players goes through subscribeFrames, not the
 // zustand store, so a 3 fps stream doesn't re-render the whole grid.
@@ -12,7 +12,7 @@ import {
   type RawLog,
   type StreamMetaLog,
 } from "../chain/frameLog";
-import { LIVE_WINDOW_MS } from "../chain/constants";
+import { LIVE_WINDOW_MS, PRUNE_TICK_MS } from "../chain/constants";
 import { startLogWatcher, type WatcherStatus } from "./subscription";
 
 export interface StreamEntry {
@@ -51,6 +51,29 @@ export function subscribeFrames(streamKey: string, fn: FrameListener): () => voi
 
 const frameTimes = new Map<string, number[]>();
 
+// A stream we know has ended (our own, on stop) is dropped at once. Frames
+// already in flight would otherwise re-add it for a second or two.
+const suppressedUntil = new Map<string, number>();
+
+export function dropStream(key: string, suppressMs = 5000): void {
+  suppressedUntil.set(key, Date.now() + suppressMs);
+  frameTimes.delete(key);
+  useRegistry.setState((s) => {
+    if (!s.streams[key]) return s;
+    const next = { ...s.streams };
+    delete next[key];
+    return { streams: next };
+  });
+}
+
+function suppressed(key: string): boolean {
+  const until = suppressedUntil.get(key);
+  if (until === undefined) return false;
+  if (Date.now() < until) return true;
+  suppressedUntil.delete(key);
+  return false;
+}
+
 function estimateFps(key: string, sentAtMs: number): number {
   let times = frameTimes.get(key);
   if (!times) frameTimes.set(key, (times = []));
@@ -68,6 +91,7 @@ function ingest(log: RawLog) {
   const frame = decodeFrameLog(log);
   if (frame) {
     const key = frame.streamId.toString();
+    if (suppressed(key)) return;
     const now = Date.now();
     useRegistry.setState((s) => {
       const prev = s.streams[key];
@@ -92,6 +116,7 @@ function ingest(log: RawLog) {
   const meta = decodeStreamMetaLog(log);
   if (meta) {
     const key = meta.streamId.toString();
+    if (suppressed(key)) return;
     useRegistry.setState((s) => {
       const prev = s.streams[key];
       return {
@@ -139,5 +164,5 @@ export function startRegistry(): void {
       }
       return { streams: next };
     });
-  }, 5000);
+  }, PRUNE_TICK_MS);
 }
