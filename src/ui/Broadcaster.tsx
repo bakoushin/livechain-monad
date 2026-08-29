@@ -22,7 +22,7 @@ import { useTabHidden } from "./HiddenTabBanner";
 
 // leaves room for the transfer's own gas (21000 x 150 gwei) plus a margin
 const WALLET_GAS_HEADROOM_MON = 0.02;
-const MIN_LOCK_MON = 0.1;
+const MIN_LOCK_MON = 1; // the slider deals in whole MON
 const PCT_PICKS = [25, 50, 75, 100];
 
 function fmtRunway(minutes: number): string {
@@ -77,9 +77,10 @@ function LockDialog({
   phase: Phase;
   onClose: () => void;
 }) {
-  const [lockMon, setLockMon] = useState(() => Math.min(2, spendable));
-  const amount = Math.min(lockMon, spendable);
-  const sliderMax = Math.max(spendable, MIN_LOCK_MON);
+  const lockable = Math.floor(spendable);
+  const [lockMon, setLockMon] = useState(() => Math.min(2, lockable));
+  const amount = Math.min(Math.round(lockMon), lockable);
+  const sliderMax = Math.max(lockable, MIN_LOCK_MON);
   const busy = phase === "funding" || phase === "warming";
 
   useEffect(() => {
@@ -109,9 +110,9 @@ function LockDialog({
             type="range"
             min={0}
             max={sliderMax}
-            step={0.1}
+            step={1}
             value={amount}
-            disabled={spendable <= 0 || busy}
+            disabled={lockable <= 0 || busy}
             style={{ "--fill": `${(amount / sliderMax) * 100}%` } as React.CSSProperties}
             onChange={(e) => setLockMon(Number(e.target.value))}
           />
@@ -119,11 +120,11 @@ function LockDialog({
             type="number"
             className="lock-amount"
             min={0}
-            max={spendable}
-            step={0.1}
-            value={Number(amount.toFixed(3))}
-            disabled={spendable <= 0 || busy}
-            onChange={(e) => setLockMon(Math.max(0, Number(e.target.value) || 0))}
+            max={lockable}
+            step={1}
+            value={amount}
+            disabled={lockable <= 0 || busy}
+            onChange={(e) => setLockMon(Math.max(0, Math.round(Number(e.target.value) || 0)))}
           />
           <span className="lock-unit">MON</span>
         </div>
@@ -133,9 +134,9 @@ function LockDialog({
             <button
               key={p}
               className="pick"
-              disabled={spendable <= 0 || busy}
-              // floored to the slider's step so the two controls always agree
-              onClick={() => setLockMon(Math.floor((spendable * p) / 10) / 10)}
+              disabled={lockable <= 0 || busy}
+              // whole MON, floored, so slider and field always agree
+              onClick={() => setLockMon(Math.floor((lockable * p) / 100))}
             >
               {p === 100 ? "Max" : `${p}%`}
             </button>
@@ -147,11 +148,6 @@ function LockDialog({
           </span>
         </div>
 
-        <p className="vault-note">
-          Locked MON lives in your session key and pays for frames. Unlocking returns whatever is
-          left to your wallet in one transaction.
-        </p>
-
         <div className="modal-actions">
           <button className="ghost" disabled={busy} onClick={onClose}>
             Cancel
@@ -160,7 +156,7 @@ function LockDialog({
             className="primary"
             disabled={busy || amount < MIN_LOCK_MON}
             onClick={async () => {
-              await fund(Number(amount.toFixed(4)));
+              await fund(amount);
               onClose();
             }}
           >
@@ -168,7 +164,7 @@ function LockDialog({
               ? "Check your wallet…"
               : phase === "warming"
                 ? "Warming up (3 blocks)…"
-                : `Lock ${amount.toFixed(2)} MON`}
+                : `Lock ${amount} MON`}
           </button>
         </div>
       </div>
