@@ -14,17 +14,19 @@ function shortAddr(a: string): string {
 export function WalletBar() {
   const { walletAddress, walletBalanceWei } = useBroadcaster();
 
-  if (!walletAddress) return null;
-
+  // the row always occupies its slot so connecting never shifts the page
   return (
     <div className="walletbar">
-      <span className="bal" title={walletAddress}>
-        <span className="bal-label">wallet · {shortAddr(walletAddress)}</span>
-        <strong>{fmt(walletBalanceWei)} MON</strong>
-      </span>
-      <button className="ghost" onClick={disconnect}>
-        Disconnect
-      </button>
+      {walletAddress && (
+        <>
+          <span title={walletAddress}>{shortAddr(walletAddress)}</span>
+          <span className="sep">∙</span>
+          <strong>{fmt(walletBalanceWei)} MON</strong>
+          <button className="ghost" onClick={disconnect}>
+            Disconnect
+          </button>
+        </>
+      )}
     </div>
   );
 }

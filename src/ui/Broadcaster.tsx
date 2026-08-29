@@ -80,7 +80,7 @@ export function Broadcaster() {
 
   if (!state.walletAddress) {
     return (
-      <div className="empty-state">
+      <div className="empty-state gate">
         <button
           className="primary"
           disabled={!hasInjectedWallet() || state.phase === "connecting"}
@@ -88,10 +88,7 @@ export function Broadcaster() {
         >
           {state.phase === "connecting" ? "Connecting…" : "Connect wallet to go live"}
         </button>
-        <p>
-          Streaming writes each webcam frame to Monad testnet as calldata, signed popup-free by a
-          throwaway session key derived from one wallet signature.
-        </p>
+        <p>Frames are public and permanent. Streaming costs money. Stream responsibly.</p>
         {!hasInjectedWallet() && (
           <p className="tile-sub">No injected wallet found — install MetaMask.</p>
         )}
@@ -103,7 +100,7 @@ export function Broadcaster() {
   // wallet is in, session key is not: the one signature still has to happen
   if (!state.sessionAddress) {
     return (
-      <div className="empty-state">
+      <div className="empty-state gate">
         <button
           className="primary"
           disabled={state.phase === "deriving"}

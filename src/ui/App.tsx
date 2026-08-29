@@ -43,7 +43,6 @@ export default function App() {
         <Broadcaster />
       </section>
 
-      <footer>Testnet-only. Frames are public and permanent.</footer>
     </div>
   );
 }
