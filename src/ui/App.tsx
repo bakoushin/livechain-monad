@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { startRegistry, useRegistry } from "../watch/registry";
+import { Broadcaster } from "./Broadcaster";
 import { Player } from "./Player";
 import { StreamGrid } from "./StreamGrid";
+import { WalletBar } from "./WalletBar";
 
 export default function App() {
   const [openStream, setOpenStream] = useState<string | null>(null);
@@ -22,6 +24,7 @@ export default function App() {
           calldata, playback is event logs. No backend, no server, no CDN.
         </p>
         <span className={`conn conn-${status}`}>{status}</span>
+        <WalletBar />
       </header>
 
       {openStream && <Player streamKey={openStream} onClose={() => setOpenStream(null)} />}
@@ -33,7 +36,7 @@ export default function App() {
 
       <section>
         <h2>Go live</h2>
-        <div className="empty-state">Broadcasting UI lands next.</div>
+        <Broadcaster />
       </section>
 
       <footer>
