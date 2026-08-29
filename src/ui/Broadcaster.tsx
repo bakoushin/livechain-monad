@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatEther } from "viem";
-import {
-  FUNDING_QUICK_PICKS_MON,
-  monPerMinute,
-  PRESETS,
-  type PresetId,
-} from "../chain/constants";
+import { monPerMinute, PRESETS, type PresetId } from "../chain/constants";
 import { startCapture, type CaptureHandle } from "../stream/capture";
 import {
   connect,
@@ -23,8 +18,18 @@ import { subscribeFrames, useRegistry } from "../watch/registry";
 import { paintFrame } from "./paint";
 import { useTabHidden } from "./HiddenTabBanner";
 
+// leaves room for the transfer's own gas (21000 x 150 gwei) plus a margin
+const WALLET_GAS_HEADROOM_MON = 0.02;
+const MIN_LOCK_MON = 0.1;
+const PCT_PICKS = [25, 50, 75, 100];
+
 function shortAddr(a: string): string {
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
+}
+
+function fmtRunway(minutes: number): string {
+  if (!isFinite(minutes) || minutes <= 0) return "0 s";
+  return minutes < 1 ? `${Math.round(minutes * 60)} s` : `${minutes.toFixed(1)} min`;
 }
 
 function LiveMirror({ streamKey }: { streamKey: string }) {
@@ -43,14 +48,20 @@ export function Broadcaster() {
   const state = useBroadcaster();
   const videoRef = useRef<HTMLVideoElement>(null);
   const captureRef = useRef<CaptureHandle | null>(null);
-  const [fundAmount, setFundAmount] = useState(2);
+  const [lockMon, setLockMon] = useState(2);
   const tabHidden = useTabHidden();
 
   const preset = PRESETS[state.presetId];
   const costPerMin = monPerMinute(preset);
   const sessionMon = state.sessionBalanceWei ? Number(formatEther(state.sessionBalanceWei)) : 0;
+  const walletMon = state.walletBalanceWei ? Number(formatEther(state.walletBalanceWei)) : 0;
+  const spendable = Math.max(0, walletMon - WALLET_GAS_HEADROOM_MON);
   const runwayMin = costPerMin > 0 ? sessionMon / costPerMin : 0;
   const live = state.phase === "live";
+  const busy = state.phase === "funding" || state.phase === "warming";
+  const amount = Math.min(lockMon, spendable);
+  const sliderMax = Math.max(spendable, MIN_LOCK_MON);
+  const liveRunwaySec = state.stats?.runwaySec;
 
   // capture follows the live phase
   useEffect(() => {
@@ -88,7 +99,11 @@ export function Broadcaster() {
         >
           {state.phase === "connecting" ? "Connecting…" : "Connect wallet to go live"}
         </button>
-        <p>Frames are public and permanent. Streaming costs money. Stream responsibly.</p>
+        <p>
+          Frames are public and permanent. Streaming costs money.
+          <br />
+          Stream responsibly.
+        </p>
         {!hasInjectedWallet() && (
           <p className="tile-sub">No injected wallet found — install MetaMask.</p>
         )}
@@ -108,9 +123,7 @@ export function Broadcaster() {
             Sign to create your session key
           </button>
         )}
-        <p>
-          We need to create a session key for streaming. Nothing is sent on chain by this step.
-        </p>
+        <p>We need to create a session key for streaming. Nothing is sent on chain by this step.</p>
         {state.error && <p className="warn">{state.error}</p>}
       </div>
     );
@@ -118,21 +131,13 @@ export function Broadcaster() {
 
   return (
     <div className="broadcaster">
-      <div className="session-row">
-        <span className="bal-label" title={state.sessionAddress}>
-          session key · {shortAddr(state.sessionAddress)}
-        </span>
-        <strong className={live ? "burning" : undefined}>
-          {state.sessionBalanceWei === undefined ? "…" : sessionMon.toFixed(3)} MON
-        </strong>
-      </div>
       {state.error && <div className="banner warn">{state.error}</div>}
       {state.stopReason && (
         <div className="banner warn">stream auto-stopped ({state.stopReason})</div>
       )}
       {state.sweptMon && (
         <div className="banner ok">
-          Returned {Number(state.sweptMon).toFixed(4)} MON to your wallet.
+          Unlocked {Number(state.sweptMon).toFixed(4)} MON back to your wallet.
         </div>
       )}
       {live && tabHidden && <span />}
@@ -149,9 +154,7 @@ export function Broadcaster() {
             Quality
             <select
               value={state.presetId}
-              onChange={(e) =>
-                useBroadcaster.setState({ presetId: e.target.value as PresetId })
-              }
+              onChange={(e) => useBroadcaster.setState({ presetId: e.target.value as PresetId })}
             >
               {Object.values(PRESETS).map((p) => (
                 <option key={p.id} value={p.id}>
@@ -169,78 +172,128 @@ export function Broadcaster() {
               onChange={(e) => useBroadcaster.setState({ streamName: e.target.value })}
             />
           </label>
-          <label>
-            Spend cap (MON)
-            <input
-              type="number"
-              min={0.1}
-              step={0.5}
-              value={state.spendCapMon}
-              onChange={(e) =>
-                useBroadcaster.setState({ spendCapMon: Number(e.target.value) || 0 })
-              }
-            />
-          </label>
+        </div>
+      )}
 
-          <div className="fund-row">
-            <label>
-              Top up session key
-              <span className="quick-picks">
-                {FUNDING_QUICK_PICKS_MON.map((m) => (
-                  <button
-                    key={m}
-                    className={m === fundAmount ? "pick active" : "pick"}
-                    onClick={() => setFundAmount(m)}
-                  >
-                    {m}
-                  </button>
-                ))}
+      {state.phase !== "sweeping" && (
+        <div className="vault">
+          <div className="vault-head">
+            <div className="vault-cell">
+              <span className="vault-label">Available for stream</span>
+              <span className={live ? "vault-amount burning" : "vault-amount"}>
+                {state.sessionBalanceWei === undefined ? "…" : sessionMon.toFixed(3)}
+                <em>MON</em>
+              </span>
+              <span className="vault-sub" title={state.sessionAddress}>
+                session key · {shortAddr(state.sessionAddress)}
+              </span>
+            </div>
+            <div className="vault-cell vault-cell-end">
+              <span className="vault-label">Runway</span>
+              <span className={runwayMin < 0.5 && !live ? "vault-amount warn" : "vault-amount"}>
+                {live && liveRunwaySec != null
+                  ? fmtRunway(Math.max(0, liveRunwaySec) / 60)
+                  : fmtRunway(runwayMin)}
+              </span>
+              <span className="vault-sub">
+                {preset.label.split(" —")[0]} · {costPerMin.toFixed(2)} MON/min
+              </span>
+            </div>
+          </div>
+
+          {!live && (
+            <div className="vault-body">
+              <div className="lock-head">
+                <span className="vault-label">Lock from wallet</span>
+                <span className="vault-sub">{spendable.toFixed(3)} MON available</span>
+              </div>
+
+              <div className="lock-slider">
+                <input
+                  type="range"
+                  min={0}
+                  max={sliderMax}
+                  step={0.1}
+                  value={amount}
+                  disabled={spendable <= 0 || busy}
+                  style={{ "--fill": `${(amount / sliderMax) * 100}%` } as React.CSSProperties}
+                  onChange={(e) => setLockMon(Number(e.target.value))}
+                />
                 <input
                   type="number"
-                  min={0.1}
-                  step={0.5}
-                  value={fundAmount}
-                  onChange={(e) => setFundAmount(Number(e.target.value) || 0)}
+                  className="lock-amount"
+                  min={0}
+                  max={spendable}
+                  step={0.1}
+                  value={Number(amount.toFixed(3))}
+                  disabled={spendable <= 0 || busy}
+                  onChange={(e) => setLockMon(Math.max(0, Number(e.target.value) || 0))}
                 />
-                MON
-              </span>
-            </label>
-            <button
-              className="ghost"
-              disabled={state.phase !== "ready" || fundAmount <= 0}
-              onClick={() => void fund(fundAmount)}
-            >
-              {state.phase === "funding"
-                ? "Check your wallet…"
-                : state.phase === "warming"
-                  ? "Warming up (3 blocks)…"
-                  : "Fund"}
-            </button>
-          </div>
+                <span className="lock-unit">MON</span>
+              </div>
 
-          <div className="go-row">
-            <span className="tile-sub">
-              Session runway at this quality: <strong>{runwayMin.toFixed(1)} min</strong> (
-              {costPerMin.toFixed(2)} MON/min burn)
-            </span>
-            <button
-              className="primary"
-              disabled={state.phase !== "ready" || runwayMin < 0.5}
-              onClick={startStreaming}
-            >
-              {runwayMin < 0.5 ? "Fund at least ~30 s of runway" : "Go live"}
-            </button>
-            {sessionMon > 0.02 && (
-              <button className="ghost" disabled={state.phase !== "ready"} onClick={sweepBack}>
-                Return session funds to wallet
-              </button>
-            )}
-          </div>
+              <div className="lock-picks">
+                {PCT_PICKS.map((p) => (
+                  <button
+                    key={p}
+                    className="pick"
+                    disabled={spendable <= 0 || busy}
+                    // floored to the slider's step so the two controls always agree
+                    onClick={() => setLockMon(Math.floor((spendable * p) / 10) / 10)}
+                  >
+                    {p === 100 ? "Max" : `${p}%`}
+                  </button>
+                ))}
+                <span className="lock-preview">
+                  {amount >= MIN_LOCK_MON
+                    ? `adds ${fmtRunway(amount / costPerMin)} of streaming`
+                    : `minimum ${MIN_LOCK_MON} MON`}
+                </span>
+              </div>
+
+              <div className="vault-actions">
+                <button
+                  className="primary"
+                  disabled={state.phase !== "ready" || amount < MIN_LOCK_MON}
+                  onClick={() => void fund(Number(amount.toFixed(4)))}
+                >
+                  {state.phase === "funding"
+                    ? "Check your wallet…"
+                    : state.phase === "warming"
+                      ? "Warming up (3 blocks)…"
+                      : "Lock funds"}
+                </button>
+                <button
+                  className="ghost"
+                  disabled={state.phase !== "ready" || sessionMon <= 0.01}
+                  onClick={sweepBack}
+                >
+                  Unlock {sessionMon > 0.01 ? `${sessionMon.toFixed(3)} MON` : "funds"}
+                </button>
+                <span className="vault-note">
+                  Locked MON lives in your session key and pays for frames. Unlocking returns
+                  whatever is left to your wallet in one transaction.
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!live && state.phase !== "sweeping" && (
+        <div className="go-row">
+          <button
+            className="primary go"
+            disabled={state.phase !== "ready" || runwayMin < 0.5}
+            onClick={startStreaming}
+          >
+            {runwayMin < 0.5 ? "Lock at least ~30 s of runway" : "Go live"}
+          </button>
         </div>
       )}
 
       {state.phase === "sweeping" && (
-        <div className="empty-state">Waiting 3 quiet blocks, then sweeping funds back…</div>
+        <div className="empty-state">Waiting 3 quiet blocks, then unlocking your funds…</div>
       )}
 
       <div className="cam-row" style={{ display: live ? undefined : "none" }}>
@@ -263,20 +316,11 @@ export function Broadcaster() {
             send→log <strong>{state.latencyMs != null ? `${state.latencyMs} ms` : "…"}</strong>
           </span>
           <span>
-            burn <strong>{costPerMin.toFixed(2)} MON/min</strong>
-          </span>
-          <span>
-            runway{" "}
-            <strong>
-              {state.stats?.runwaySec != null ? `${Math.max(0, state.stats.runwaySec)} s` : "…"}
-            </strong>
-          </span>
-          <span>
             spent{" "}
             <strong>
               {state.stats ? Number(formatEther(BigInt(state.stats.spentWei))).toFixed(3) : "0"}
             </strong>{" "}
-            / cap {state.spendCapMon} MON
+            MON
           </span>
           <span>
             sent {state.stats?.accepted ?? 0} · rejected {state.stats?.rejected ?? 0}

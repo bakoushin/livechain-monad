@@ -83,7 +83,6 @@ export const PRESETS: Record<PresetId, Preset> = {
 
 export const DEFAULT_PRESET: PresetId = "standard";
 export const DEFAULT_SPEND_CAP_MON = 5;
-export const FUNDING_QUICK_PICKS_MON = [2, 5, 10];
 
 export function monPerMinute(p: Preset): number {
   return Number(weiPerFrame(p.payloadBytes)) / 1e18 * p.fps * 60;

@@ -29,7 +29,6 @@ let lastSendAt = 0;
 
 let startBalance = 0n;
 let balance = 0n;
-let spendCap = 0n;
 let frameGas = 0n;
 
 let accepted = 0;
@@ -176,12 +175,11 @@ async function checkAutoStop() {
     return;
   }
   if (!running) return;
-  const spent = startBalance > balance ? startBalance - balance : 0n;
-  if (spent >= spendCap) stopStreaming("spend-cap", `spent ${spent} wei >= cap`);
-  else if (balance <= SWEEP_RESERVE_WEI * 6n) stopStreaming("balance", "balance nearly exhausted");
+  // the only automatic stop: leave enough to sweep the remainder back
+  if (balance <= SWEEP_RESERVE_WEI * 6n) stopStreaming("balance", "balance nearly exhausted");
 }
 
-function stopStreaming(reason: "user" | "spend-cap" | "balance" | "error", detail?: string) {
+function stopStreaming(reason: "user" | "balance" | "error", detail?: string) {
   running = false;
   generation++;
   queue.length = 0;
@@ -194,7 +192,6 @@ function stopStreaming(reason: "user" | "spend-cap" | "balance" | "error", detai
 async function start(config: StartConfig) {
   cfg = config;
   account = privateKeyToAccount(config.sessionPk);
-  spendCap = BigInt(config.spendCapWei);
   frameGas = gasForPayload(config.payloadBytes);
   accepted = 0;
   rejected = 0;

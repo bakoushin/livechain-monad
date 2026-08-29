@@ -35,7 +35,6 @@ export interface BroadcasterState {
   sessionBalanceWei?: bigint;
   presetId: PresetId;
   streamName: string;
-  spendCapMon: number;
   stats?: WorkerStats;
   latencyMs?: number;
   achievedFps?: number;
@@ -59,7 +58,6 @@ export const useBroadcaster = create<BroadcasterState>(() => ({
   phase: "idle",
   presetId: DEFAULT_PRESET,
   streamName: "",
-  spendCapMon: 5,
   wasHiddenWhileLive: false,
 }));
 
@@ -257,7 +255,6 @@ export function startStreaming(): void {
       name: s.streamName.trim() || "untitled stream",
       payloadBytes: preset.payloadBytes,
       fps: preset.fps,
-      spendCapWei: parseEther(String(s.spendCapMon)).toString(),
     },
   });
 }

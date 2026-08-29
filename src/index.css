@@ -284,22 +284,6 @@ h2 {
   white-space: nowrap;
   font-family: ui-monospace, monospace;
 }
-.session-row strong.burning {
-  color: var(--warn);
-}
-
-.session-row {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-bottom: 12px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid var(--edge);
-}
-.session-row strong {
-  font-family: ui-monospace, monospace;
-  font-variant-numeric: tabular-nums;
-}
 
 .primary {
   background: var(--accent);
@@ -360,30 +344,214 @@ h2 {
   width: 90px;
 }
 
-.fund-row,
 .go-row {
   display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 18px;
 }
-.quick-picks {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.primary.go {
+  padding: 11px 40px;
+  font-size: 16px;
 }
+
 .pick {
   background: var(--bg);
   border: 1px solid var(--edge);
   color: var(--dim);
   border-radius: 8px;
-  padding: 6px 12px;
+  padding: 5px 12px;
   cursor: pointer;
   font: inherit;
+  font-size: 13px;
 }
-.pick.active {
+.pick:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--text);
+}
+.pick:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* funding console: what's available, what it buys, and the lock/unlock controls */
+.vault {
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 18px;
+  margin-top: 20px;
+}
+.vault-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.vault-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.vault-cell-end {
+  align-items: flex-end;
+  text-align: right;
+}
+.vault-label {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.vault-amount {
+  font-family: ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 26px;
+  line-height: 1.15;
+  color: var(--text);
+}
+.vault-amount em {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--dim);
+  margin-left: 6px;
+}
+.vault-amount.burning {
+  color: var(--warn);
+}
+.vault-amount.warn {
+  color: var(--warn);
+}
+.vault-sub {
+  font-size: 12px;
+  color: var(--dim);
+  font-family: ui-monospace, monospace;
+}
+
+.vault-body {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--edge);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lock-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.lock-head,
+.lock-slider,
+.lock-picks {
+  max-width: 620px;
+}
+.lock-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lock-slider input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 120px;
+}
+.lock-amount {
+  width: 100px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  text-align: right;
+}
+.lock-unit {
+  font-size: 12px;
+  color: var(--dim);
+}
+.lock-picks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lock-preview {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--dim);
+}
+.vault-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.vault-actions .ghost {
+  padding: 8px 14px;
+}
+.vault-note {
+  flex: 1 1 240px;
+  max-width: 420px;
+  font-size: 12px;
+  color: var(--dim);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
+/* range input, styled for both engines */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  background: none;
+  cursor: pointer;
+}
+input[type="range"]:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  /* --fill is set inline from the slider's value so the track shows progress */
+  background: linear-gradient(
+    to right,
+    var(--accent) 0 var(--fill, 0%),
+    var(--edge) var(--fill, 0%) 100%
+  );
+}
+input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--edge);
+}
+input[type="range"]::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .cam-row {

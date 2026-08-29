@@ -9,7 +9,6 @@ export interface StartConfig {
   name: string;
   payloadBytes: number;
   fps: number;
-  spendCapWei: string; // wei as string
 }
 
 export type ToWorker =
@@ -30,7 +29,7 @@ export interface WorkerStats {
   runwaySec: number | null;
 }
 
-export type StopReason = "user" | "spend-cap" | "balance" | "error";
+export type StopReason = "user" | "balance" | "error";
 
 export type FromWorker =
   | { type: "started" }
