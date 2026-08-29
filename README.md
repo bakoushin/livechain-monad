@@ -19,12 +19,6 @@ Video needs no interpretation layer. If the picture moves smoothly the chain is
 keeping up, and if it stutters it isn't. The frame rate *is* the throughput
 number; the wave-to-pixel delay *is* the latency number.
 
-It works here because a [measurement study](../video-study/HANDOFF.md) checked
-first, against the live chain: ~300–400 ms blocks, a fixed 100 gwei base fee, a
-150M-gas block running at 0.3% utilisation, and **p50 287 ms from send to log**
-over a WebSocket. Sub-second delivery into a nearly empty block is what makes
-live video plausible — on 12-second blocks it would be a slideshow.
-
 And no backend, on purpose: nothing buffers, transcodes or caches between the
 two browsers, so the latency you see is the network's, not a server's.
 
@@ -58,14 +52,6 @@ while you stream. Runway is from a 200 MON balance.
 | 90×90 gray · 15 fps | 4 KB | 18.0 | 11 min |
 | 90×90 colour · 25 fps | 8.1 KB | 55.9 | 3.6 min |
 
-Gas is charged on the **limit**, not usage, so limits come tightly from
-`gas = ceil((24640 + 39.93 × bytes) × 1.02)` at 105 gwei effective. Treat 25 fps
-as a burst: the faucet refills at roughly 60 MON/hour.
-
-Verified at the top tier: 199 frames at 90×90 colour 25 fps, **0 rejected**, all
-included on chain (median 8 per block) and all rendered by the player at
-23.5 fps.
-
 ## Run
 
 ```sh
@@ -91,7 +77,4 @@ Deploy is static: build `pnpm build`, output `dist/`, SPA rewrite in
   session-key address stay linkable to your wallet.
 - **Keep the tab visible while streaming** — browsers throttle timers in hidden
   tabs, and the app says so rather than quietly reporting a low rate.
-- **Unlocking waits for quiet.** Returning MON is a value transfer, which below
-  10 MON only lands via the "emptying transaction" exception: nothing sent for
-  three blocks, then one transfer. The app handles the wait.
 - Never paste a real private key anywhere near this project.
