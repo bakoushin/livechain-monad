@@ -144,6 +144,10 @@ function ingest(log: RawLog) {
   }
 }
 
+if (import.meta.env.DEV) {
+  (globalThis as Record<string, unknown>).__lcWatch = { useRegistry, subscribeFrames };
+}
+
 let started = false;
 
 export function startRegistry(): void {
