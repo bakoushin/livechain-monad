@@ -53,6 +53,7 @@ export type PresetId = "low" | "standard" | "high" | "color";
 
 export interface Preset {
   id: PresetId;
+  name: string;
   label: string;
   width: number;
   height: number;
@@ -61,10 +62,18 @@ export interface Preset {
   payloadBytes: number;
 }
 
-function preset(id: PresetId, label: string, side: number, bpp: 4 | 8, fps: number): Preset {
+function preset(
+  id: PresetId,
+  name: string,
+  label: string,
+  side: number,
+  bpp: 4 | 8,
+  fps: number,
+): Preset {
   const px = side * side;
   return {
     id,
+    name,
     label,
     width: side,
     height: side,
@@ -75,14 +84,13 @@ function preset(id: PresetId, label: string, side: number, bpp: 4 | 8, fps: numb
 }
 
 export const PRESETS: Record<PresetId, Preset> = {
-  low: preset("low", "Low — 45×45 gray, 2 fps", 45, 4, 2),
-  standard: preset("standard", "Standard — 90×90 gray, 3 fps", 90, 4, 3),
-  high: preset("high", "High — 128×128 gray, 3 fps", 128, 4, 3),
-  color: preset("color", "Color — 90×90 RGB, 3 fps", 90, 8, 3),
+  low: preset("low", "Low", "Low — 45×45 gray, 2 fps", 45, 4, 2),
+  standard: preset("standard", "Standard", "Standard — 90×90 gray, 3 fps", 90, 4, 3),
+  high: preset("high", "High", "High — 128×128 gray, 3 fps", 128, 4, 3),
+  color: preset("color", "Color", "Color — 90×90 RGB, 3 fps", 90, 8, 3),
 };
 
 export const DEFAULT_PRESET: PresetId = "standard";
-export const DEFAULT_SPEND_CAP_MON = 5;
 
 export function monPerMinute(p: Preset): number {
   return Number(weiPerFrame(p.payloadBytes)) / 1e18 * p.fps * 60;

@@ -16,6 +16,7 @@ import {
 import { hasInjectedWallet } from "../wallet/connect";
 import { subscribeFrames, useRegistry } from "../watch/registry";
 import { paintFrame } from "./paint";
+import { renderPresetTile } from "./presetTile";
 import { useTabHidden } from "./HiddenTabBanner";
 
 // leaves room for the transfer's own gas (21000 x 150 gwei) plus a margin
@@ -23,13 +24,31 @@ const WALLET_GAS_HEADROOM_MON = 0.02;
 const MIN_LOCK_MON = 0.1;
 const PCT_PICKS = [25, 50, 75, 100];
 
-function shortAddr(a: string): string {
-  return `${a.slice(0, 6)}…${a.slice(-4)}`;
-}
-
 function fmtRunway(minutes: number): string {
   if (!isFinite(minutes) || minutes <= 0) return "0 s";
   return minutes < 1 ? `${Math.round(minutes * 60)} s` : `${minutes.toFixed(1)} min`;
+}
+
+function QualityCard({ id, active }: { id: PresetId; active: boolean }) {
+  const p = PRESETS[id];
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (ref.current) renderPresetTile(ref.current, p.width, p.height, p.bpp);
+  }, [p]);
+  return (
+    <button
+      className={active ? "qcard active" : "qcard"}
+      onClick={() => useBroadcaster.setState({ presetId: id })}
+    >
+      <canvas ref={ref} className="pixelated" />
+      <span className="qcard-name">{p.name}</span>
+      <span className="qcard-spec">
+        {p.width}×{p.height} · {p.bpp === 8 ? "colour" : "16 greys"}
+        <br />
+        {p.fps} fps · {monPerMinute(p).toFixed(2)} MON/min
+      </span>
+    </button>
+  );
 }
 
 function LiveMirror({ streamKey }: { streamKey: string }) {
@@ -151,19 +170,6 @@ export function Broadcaster() {
       {!live && state.phase !== "sweeping" && (
         <div className="controls">
           <label>
-            Quality
-            <select
-              value={state.presetId}
-              onChange={(e) => useBroadcaster.setState({ presetId: e.target.value as PresetId })}
-            >
-              {Object.values(PRESETS).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label} — {monPerMinute(p).toFixed(2)} MON/min
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
             Stream name
             <input
               value={state.streamName}
@@ -183,9 +189,6 @@ export function Broadcaster() {
               <span className={live ? "vault-amount burning" : "vault-amount"}>
                 {state.sessionBalanceWei === undefined ? "…" : sessionMon.toFixed(3)}
                 <em>MON</em>
-              </span>
-              <span className="vault-sub" title={state.sessionAddress}>
-                session key · {shortAddr(state.sessionAddress)}
               </span>
             </div>
             <div className="vault-cell vault-cell-end">
@@ -277,6 +280,17 @@ export function Broadcaster() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {!live && state.phase !== "sweeping" && (
+        <div className="quality">
+          <span className="vault-label">Quality</span>
+          <div className="quality-grid">
+            {Object.values(PRESETS).map((p) => (
+              <QualityCard key={p.id} id={p.id} active={p.id === state.presetId} />
+            ))}
+          </div>
         </div>
       )}
 

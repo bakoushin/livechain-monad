@@ -344,10 +344,64 @@ h2 {
   width: 90px;
 }
 
+/* quality picker: one 8-bit tile per preset, rendered through the real codec */
+.quality {
+  margin-top: 20px;
+}
+.quality-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.qcard {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 10px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.qcard:hover {
+  border-color: var(--dim);
+}
+.qcard.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.qcard canvas {
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+  border-radius: 6px;
+  background: #000;
+}
+.qcard-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+.qcard.active .qcard-name {
+  color: var(--accent);
+}
+.qcard-spec {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--dim);
+  font-family: ui-monospace, monospace;
+}
+
 .go-row {
   display: flex;
   justify-content: center;
-  margin-top: 18px;
+  margin-top: 22px;
 }
 .primary.go {
   padding: 11px 40px;
