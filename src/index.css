@@ -151,13 +151,23 @@ h2 {
   font-weight: 400;
 }
 
+.tile-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.tile-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .live-dot {
-  display: inline-block;
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--live);
-  margin-right: 6px;
 }
 
 .player {

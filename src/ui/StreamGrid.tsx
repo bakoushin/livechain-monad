@@ -25,7 +25,10 @@ function Tile({ entry, onOpen }: { entry: StreamEntry; onOpen: (id: string) => v
     <button className="tile" onClick={() => onOpen(entry.id)}>
       <canvas ref={canvasRef} className="pixelated" />
       <div className="tile-label">
-        <span className="live-dot" /> {name}
+        <span className="tile-name">
+          <span className="live-dot" />
+          <span className="tile-title">{name}</span>
+        </span>
         <span className="tile-sub">
           {dims} · {entry.fpsEstimate ? `${entry.fpsEstimate.toFixed(1)} fps` : "…"}
           {entry.meta ? ` · ${shortAddr(entry.meta.owner)}` : ""}
