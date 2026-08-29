@@ -68,12 +68,10 @@ function QualityCard({
 /** Modal: pick an amount and move it from the wallet into the session key. */
 function LockDialog({
   spendable,
-  costPerMin,
   phase,
   onClose,
 }: {
   spendable: number;
-  costPerMin: number;
   phase: Phase;
   onClose: () => void;
 }) {
@@ -141,11 +139,6 @@ function LockDialog({
               {p === 100 ? "Max" : `${p}%`}
             </button>
           ))}
-          <span className="lock-preview">
-            {amount >= MIN_LOCK_MON
-              ? `adds ${fmtRunway(amount / costPerMin)} of streaming`
-              : `minimum ${MIN_LOCK_MON} MON`}
-          </span>
         </div>
 
         <div className="modal-actions">
@@ -164,7 +157,9 @@ function LockDialog({
               ? "Check your wallet…"
               : phase === "warming"
                 ? "Warming up (3 blocks)…"
-                : `Lock ${amount} MON`}
+                : amount < MIN_LOCK_MON
+                  ? `Lock at least ${MIN_LOCK_MON} MON`
+                  : `Lock ${amount} MON`}
           </button>
         </div>
       </div>
@@ -348,7 +343,6 @@ export function Broadcaster() {
       {lockOpen && (
         <LockDialog
           spendable={spendable}
-          costPerMin={costPerMin}
           phase={state.phase}
           onClose={() => setLockOpen(false)}
         />

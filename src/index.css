@@ -570,11 +570,6 @@ h2 {
   gap: 6px;
   flex-wrap: wrap;
 }
-.lock-preview {
-  margin-left: auto;
-  font-size: 13px;
-  color: var(--dim);
-}
 .vault-actions {
   display: flex;
   align-items: center;
