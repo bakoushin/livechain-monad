@@ -1,7 +1,8 @@
-// Preset thumbnails: a pixel-art cat, drawn at the preset's real resolution and
-// pushed through the real codec — so each tile is an honest sample of that
-// quality. The fine detail (whiskers, tabby stripes, slit pupils) survives at
-// 128x128, smears at 90x90 and falls apart at 45x45, which is the point.
+// Preset thumbnails: a bold pixel-art cat, drawn at the preset's real
+// resolution and pushed through the real codec — so each tile is an honest
+// sample of that quality. Heavy outlines keep the silhouette readable at every
+// size, while the fine detail (whiskers, stripes, slit pupils) survives at
+// 128x128, thickens at 90x90 and breaks up at 45x45. That contrast is the point.
 
 import { paintToImageData, quantise, type Bpp } from "../chain/codec";
 
@@ -29,117 +30,122 @@ function drawCat(g: CanvasRenderingContext2D, w: number, h: number) {
     g.fill();
   };
 
-  const FUR = "#e08a2e";
-  const FUR_DARK = "#a85f18";
-  const CREAM = "#f7e4c2";
-  const INK = "#2a1a0e";
-  const PINK = "#f2909e";
+  const FUR = "#f0932b";
+  const FUR_DARK = "#9c520d";
+  const CREAM = "#fdf1d8";
+  const INK = "#150f09";
+  const PINK = "#ff8fa3";
+  const EYE = "#8fe04a";
 
-  // backdrop
-  r(0, 0, 1, 1, "#1f3450");
-  e(0.5, 0.62, 0.52, 0.46, "#27436a");
+  // flat backdrop
+  r(0, 0, 1, 1, "#1d3350");
 
-  // chest
-  e(0.5, 1.1, 0.4, 0.3, INK);
-  e(0.5, 1.11, 0.37, 0.28, FUR);
-  e(0.5, 1.13, 0.15, 0.24, CREAM);
+  // chest, outlined
+  e(0.5, 1.12, 0.4, 0.28, INK);
+  e(0.5, 1.13, 0.35, 0.25, FUR);
+  e(0.5, 1.16, 0.16, 0.22, CREAM);
 
-  // ears
+  // ears: big triangles, ink first so they carry an outline
   tri(
     [
-      [0.2, 0.42],
-      [0.28, 0.06],
-      [0.5, 0.3],
+      [0.1, 0.5],
+      [0.2, 0.02],
+      [0.56, 0.3],
     ],
     INK,
   );
   tri(
     [
-      [0.8, 0.42],
-      [0.72, 0.06],
-      [0.5, 0.3],
+      [0.9, 0.5],
+      [0.8, 0.02],
+      [0.44, 0.3],
     ],
     INK,
   );
   tri(
     [
-      [0.24, 0.4],
-      [0.3, 0.12],
-      [0.46, 0.31],
+      [0.16, 0.45],
+      [0.235, 0.11],
+      [0.5, 0.31],
     ],
     FUR,
   );
   tri(
     [
-      [0.76, 0.4],
-      [0.7, 0.12],
-      [0.54, 0.31],
+      [0.84, 0.45],
+      [0.765, 0.11],
+      [0.5, 0.31],
     ],
     FUR,
   );
   tri(
     [
-      [0.29, 0.36],
-      [0.32, 0.19],
-      [0.42, 0.32],
+      [0.225, 0.39],
+      [0.27, 0.19],
+      [0.43, 0.33],
     ],
     PINK,
   );
   tri(
     [
-      [0.71, 0.36],
-      [0.68, 0.19],
-      [0.58, 0.32],
+      [0.775, 0.39],
+      [0.73, 0.19],
+      [0.57, 0.33],
     ],
     PINK,
   );
 
   // head
-  e(0.5, 0.53, 0.33, 0.29, INK);
-  e(0.5, 0.53, 0.31, 0.27, FUR);
+  e(0.5, 0.55, 0.4, 0.35, INK);
+  e(0.5, 0.55, 0.365, 0.315, FUR);
 
-  // tabby stripes — the first detail to go at low resolution
-  r(0.47, 0.28, 0.025, 0.09, FUR_DARK);
-  r(0.53, 0.28, 0.025, 0.09, FUR_DARK);
-  r(0.41, 0.3, 0.02, 0.06, FUR_DARK);
-  r(0.59, 0.3, 0.02, 0.06, FUR_DARK);
-  r(0.2, 0.5, 0.09, 0.018, FUR_DARK);
-  r(0.71, 0.5, 0.09, 0.018, FUR_DARK);
-  r(0.21, 0.56, 0.08, 0.018, FUR_DARK);
-  r(0.71, 0.56, 0.08, 0.018, FUR_DARK);
+  // forehead tabby marks: fat bars, not hairlines
+  r(0.465, 0.26, 0.07, 0.12, FUR_DARK);
+  r(0.375, 0.29, 0.055, 0.09, FUR_DARK);
+  r(0.57, 0.29, 0.055, 0.09, FUR_DARK);
 
-  // eyes: green almonds with slit pupils
-  e(0.35, 0.5, 0.085, 0.075, INK);
-  e(0.65, 0.5, 0.085, 0.075, INK);
-  e(0.35, 0.5, 0.072, 0.062, "#8fd14a");
-  e(0.65, 0.5, 0.072, 0.062, "#8fd14a");
-  r(0.339, 0.445, 0.022, 0.115, "#20180f");
-  r(0.639, 0.445, 0.022, 0.115, "#20180f");
-  r(0.316, 0.462, 0.016, 0.016, "#ffffff");
-  r(0.616, 0.462, 0.016, 0.016, "#ffffff");
+  // eyes: wide, heavy-lidded, slit pupils
+  e(0.335, 0.52, 0.125, 0.105, INK);
+  e(0.665, 0.52, 0.125, 0.105, INK);
+  e(0.335, 0.525, 0.1, 0.082, EYE);
+  e(0.665, 0.525, 0.1, 0.082, EYE);
+  r(0.32, 0.45, 0.03, 0.155, INK);
+  r(0.65, 0.45, 0.03, 0.155, INK);
+  r(0.28, 0.475, 0.028, 0.028, "#ffffff");
+  r(0.61, 0.475, 0.028, 0.028, "#ffffff");
 
-  // muzzle, nose, mouth
-  e(0.43, 0.685, 0.09, 0.065, CREAM);
-  e(0.57, 0.685, 0.09, 0.065, CREAM);
+  // muzzle and nose
+  e(0.415, 0.735, 0.115, 0.075, INK);
+  e(0.585, 0.735, 0.115, 0.075, INK);
+  e(0.415, 0.73, 0.098, 0.062, CREAM);
+  e(0.585, 0.73, 0.098, 0.062, CREAM);
   tri(
     [
-      [0.45, 0.615],
-      [0.55, 0.615],
-      [0.5, 0.665],
+      [0.435, 0.645],
+      [0.565, 0.645],
+      [0.5, 0.715],
+    ],
+    INK,
+  );
+  tri(
+    [
+      [0.452, 0.658],
+      [0.548, 0.658],
+      [0.5, 0.702],
     ],
     PINK,
   );
-  r(0.495, 0.66, 0.012, 0.035, INK);
-  r(0.44, 0.69, 0.06, 0.014, INK);
-  r(0.5, 0.69, 0.06, 0.014, INK);
+  r(0.489, 0.705, 0.022, 0.045, INK);
+  r(0.425, 0.745, 0.075, 0.022, INK);
+  r(0.5, 0.745, 0.075, 0.022, INK);
 
-  // whiskers — only 128x128 keeps all six
-  r(0.06, 0.64, 0.17, 0.012, CREAM);
-  r(0.05, 0.7, 0.18, 0.012, CREAM);
-  r(0.07, 0.76, 0.16, 0.012, CREAM);
-  r(0.77, 0.64, 0.17, 0.012, CREAM);
-  r(0.77, 0.7, 0.18, 0.012, CREAM);
-  r(0.77, 0.76, 0.16, 0.012, CREAM);
+  // whiskers — thin enough that 45x45 can't hold them
+  r(0.02, 0.665, 0.19, 0.016, CREAM);
+  r(0.01, 0.735, 0.2, 0.016, CREAM);
+  r(0.03, 0.805, 0.18, 0.016, CREAM);
+  r(0.79, 0.665, 0.19, 0.016, CREAM);
+  r(0.79, 0.735, 0.2, 0.016, CREAM);
+  r(0.79, 0.805, 0.18, 0.016, CREAM);
 }
 
 /** Draws the sprite at (width x height), quantised to bpp, into `canvas`. */
