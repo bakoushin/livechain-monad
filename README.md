@@ -6,7 +6,7 @@ backend, no indexer, no CDN — just static files in your browser talking to an
 RPC endpoint.
 
 - **Live app:** https://livechain-monad.vercel.app
-- **Pitch deck:** [`docs/index.html`](docs/index.html) — arrow keys or click to advance; ⌘P → Save as PDF for one slide per page
+- **Pitch deck:** [`LiveChain-deck.pdf`](LiveChain-deck.pdf) — 6 slides
 - **Testnet MON:** https://faucet.monad.xyz — needed to stream; watching is free
 - **Contract:** [`0x7B52e0022F4Ba5696eA891E4C26074AE90FEE533`](https://testnet.monadexplorer.com/address/0x7B52e0022F4Ba5696eA891E4C26074AE90FEE533) on Monad testnet (10143)
 
