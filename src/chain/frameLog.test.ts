@@ -14,7 +14,7 @@ function makeFrameLog(streamId: bigint, seq: number, sentAtMs: number, payload: 
     [{ type: "uint32" }, { type: "uint64" }, { type: "bytes" }],
     [seq, BigInt(sentAtMs), toHex(payload)],
   );
-  return { topics, data };
+  return { topics: topics as readonly string[], data };
 }
 
 describe("decodeFrameLog", () => {
@@ -41,7 +41,7 @@ describe("decodeFrameLog", () => {
       eventName: "StreamMeta",
       args: { streamId: 1n, owner: "0x8CEf805228473077cbe88763E3D5a69a7b82E8af" },
     });
-    expect(decodeFrameLog({ topics: meta, data: "0x" })).toBeNull();
+    expect(decodeFrameLog({ topics: meta as readonly string[], data: "0x" })).toBeNull();
     const log = makeFrameLog(1n, 1, 1, new Uint8Array(100));
     expect(decodeFrameLog({ topics: log.topics, data: log.data.slice(0, 200) })).toBeNull();
   });
@@ -58,7 +58,7 @@ describe("decodeStreamMetaLog", () => {
       [{ type: "uint16" }, { type: "uint16" }, { type: "uint8" }, { type: "string" }],
       [90, 90, 4, "alex's cam"],
     );
-    const m = decodeStreamMetaLog({ topics, data })!;
+    const m = decodeStreamMetaLog({ topics: topics as readonly string[], data })!;
     expect(m.streamId).toBe(7n);
     expect(m.owner.toLowerCase()).toBe("0x8cef805228473077cbe88763e3d5a69a7b82e8af");
     expect([m.width, m.height, m.bpp]).toEqual([90, 90, 4]);

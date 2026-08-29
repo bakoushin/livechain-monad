@@ -1,0 +1,143 @@
+// Stream registry: which streamIds are live (seen in the last 30 s), their
+// meta, and their latest decoded frame (for grid thumbnails). High-frequency
+// per-frame delivery to open players goes through subscribeFrames, not the
+// zustand store, so a 3 fps stream doesn't re-render the whole grid.
+
+import { create } from "zustand";
+import { CONFIG } from "../config";
+import {
+  decodeFrameLog,
+  decodeStreamMetaLog,
+  type FrameLog,
+  type RawLog,
+  type StreamMetaLog,
+} from "../chain/frameLog";
+import { LIVE_WINDOW_MS } from "../chain/constants";
+import { startLogWatcher, type WatcherStatus } from "./subscription";
+
+export interface StreamEntry {
+  id: string; // streamId as decimal string (zustand-friendly key)
+  streamId: bigint;
+  meta?: StreamMetaLog;
+  lastSeenAt: number;
+  lastFrame?: FrameLog;
+  fpsEstimate: number;
+}
+
+interface RegistryState {
+  streams: Record<string, StreamEntry>;
+  status: WatcherStatus;
+}
+
+export const useRegistry = create<RegistryState>(() => ({
+  streams: {},
+  status: "connecting",
+}));
+
+type FrameListener = (frame: FrameLog) => void;
+const frameListeners = new Map<string, Set<FrameListener>>();
+
+// Players (and the broadcaster's latency matcher) get every frame, in arrival
+// order, without going through React state.
+export function subscribeFrames(streamKey: string, fn: FrameListener): () => void {
+  let set = frameListeners.get(streamKey);
+  if (!set) frameListeners.set(streamKey, (set = new Set()));
+  set.add(fn);
+  return () => {
+    set.delete(fn);
+    if (set.size === 0) frameListeners.delete(streamKey);
+  };
+}
+
+const frameTimes = new Map<string, number[]>();
+
+function estimateFps(key: string, sentAtMs: number): number {
+  let times = frameTimes.get(key);
+  if (!times) frameTimes.set(key, (times = []));
+  times.push(sentAtMs);
+  if (times.length > 10) times.shift();
+  if (times.length < 3) return 0;
+  const deltas = times.slice(1).map((t, i) => t - times[i]).filter((d) => d > 0);
+  if (!deltas.length) return 0;
+  deltas.sort((a, b) => a - b);
+  const median = deltas[deltas.length >> 1];
+  return median > 0 ? 1000 / median : 0;
+}
+
+function ingest(log: RawLog) {
+  const frame = decodeFrameLog(log);
+  if (frame) {
+    const key = frame.streamId.toString();
+    const now = Date.now();
+    useRegistry.setState((s) => {
+      const prev = s.streams[key];
+      return {
+        streams: {
+          ...s.streams,
+          [key]: {
+            id: key,
+            streamId: frame.streamId,
+            meta: prev?.meta,
+            lastSeenAt: now,
+            lastFrame: frame,
+            fpsEstimate: estimateFps(key, frame.sentAtMs),
+          },
+        },
+      };
+    });
+    const listeners = frameListeners.get(key);
+    if (listeners) for (const fn of listeners) fn(frame);
+    return;
+  }
+  const meta = decodeStreamMetaLog(log);
+  if (meta) {
+    const key = meta.streamId.toString();
+    useRegistry.setState((s) => {
+      const prev = s.streams[key];
+      return {
+        streams: {
+          ...s.streams,
+          [key]: {
+            id: key,
+            streamId: meta.streamId,
+            meta,
+            lastSeenAt: prev?.lastSeenAt ?? Date.now(),
+            lastFrame: prev?.lastFrame,
+            fpsEstimate: prev?.fpsEstimate ?? 0,
+          },
+        },
+      };
+    });
+  }
+}
+
+let started = false;
+
+export function startRegistry(): void {
+  if (started) return;
+  started = true;
+
+  startLogWatcher({
+    wssUrl: CONFIG.wssUrl,
+    rpcUrl: CONFIG.rpcUrl,
+    contract: CONFIG.contract,
+    onLog: ingest,
+    onStatus: (status) => useRegistry.setState({ status }),
+  });
+
+  // liveness pruning: a stream silent past the window disappears from the grid
+  setInterval(() => {
+    const cutoff = Date.now() - LIVE_WINDOW_MS;
+    const { streams } = useRegistry.getState();
+    const stale = Object.values(streams).filter((s) => s.lastSeenAt < cutoff);
+    if (!stale.length) return;
+    useRegistry.setState((s) => {
+      const next = { ...s.streams };
+      for (const st of stale) {
+        delete next[st.id];
+        frameTimes.delete(st.id);
+      }
+      return { streams: next };
+    });
+  }, 5000);
+}
