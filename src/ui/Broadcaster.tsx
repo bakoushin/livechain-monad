@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatEther } from "viem";
 import { monPerMinute, PRESETS, type PresetId } from "../chain/constants";
 import { startCapture, type CaptureHandle } from "../stream/capture";
+import type { Phase } from "../stream/broadcaster";
 import {
   connect,
   deriveKey,
@@ -64,6 +65,117 @@ function QualityCard({
   );
 }
 
+/** Modal: pick an amount and move it from the wallet into the session key. */
+function LockDialog({
+  spendable,
+  costPerMin,
+  phase,
+  onClose,
+}: {
+  spendable: number;
+  costPerMin: number;
+  phase: Phase;
+  onClose: () => void;
+}) {
+  const [lockMon, setLockMon] = useState(() => Math.min(2, spendable));
+  const amount = Math.min(lockMon, spendable);
+  const sliderMax = Math.max(spendable, MIN_LOCK_MON);
+  const busy = phase === "funding" || phase === "warming";
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [busy, onClose]);
+
+  return (
+    <div className="modal-backdrop" onClick={() => !busy && onClose()}>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Lock funds"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="lock-head">
+          <span className="modal-title">Lock funds from wallet</span>
+          <span className="vault-sub">{spendable.toFixed(3)} MON available</span>
+        </div>
+
+        <div className="lock-slider">
+          <input
+            type="range"
+            min={0}
+            max={sliderMax}
+            step={0.1}
+            value={amount}
+            disabled={spendable <= 0 || busy}
+            style={{ "--fill": `${(amount / sliderMax) * 100}%` } as React.CSSProperties}
+            onChange={(e) => setLockMon(Number(e.target.value))}
+          />
+          <input
+            type="number"
+            className="lock-amount"
+            min={0}
+            max={spendable}
+            step={0.1}
+            value={Number(amount.toFixed(3))}
+            disabled={spendable <= 0 || busy}
+            onChange={(e) => setLockMon(Math.max(0, Number(e.target.value) || 0))}
+          />
+          <span className="lock-unit">MON</span>
+        </div>
+
+        <div className="lock-picks">
+          {PCT_PICKS.map((p) => (
+            <button
+              key={p}
+              className="pick"
+              disabled={spendable <= 0 || busy}
+              // floored to the slider's step so the two controls always agree
+              onClick={() => setLockMon(Math.floor((spendable * p) / 10) / 10)}
+            >
+              {p === 100 ? "Max" : `${p}%`}
+            </button>
+          ))}
+          <span className="lock-preview">
+            {amount >= MIN_LOCK_MON
+              ? `adds ${fmtRunway(amount / costPerMin)} of streaming`
+              : `minimum ${MIN_LOCK_MON} MON`}
+          </span>
+        </div>
+
+        <p className="vault-note">
+          Locked MON lives in your session key and pays for frames. Unlocking returns whatever is
+          left to your wallet in one transaction.
+        </p>
+
+        <div className="modal-actions">
+          <button className="ghost" disabled={busy} onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            className="primary"
+            disabled={busy || amount < MIN_LOCK_MON}
+            onClick={async () => {
+              await fund(Number(amount.toFixed(4)));
+              onClose();
+            }}
+          >
+            {phase === "funding"
+              ? "Check your wallet…"
+              : phase === "warming"
+                ? "Warming up (3 blocks)…"
+                : `Lock ${amount.toFixed(2)} MON`}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function LiveMirror({ streamKey }: { streamKey: string }) {
   // "as viewers see it" — decoded from the real log subscription, not loopback
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -80,7 +192,7 @@ export function Broadcaster() {
   const state = useBroadcaster();
   const videoRef = useRef<HTMLVideoElement>(null);
   const captureRef = useRef<CaptureHandle | null>(null);
-  const [lockMon, setLockMon] = useState(2);
+  const [lockOpen, setLockOpen] = useState(false);
   const tabHidden = useTabHidden();
 
   const preset = PRESETS[state.presetId];
@@ -90,9 +202,6 @@ export function Broadcaster() {
   const spendable = Math.max(0, walletMon - WALLET_GAS_HEADROOM_MON);
   const runwayMin = costPerMin > 0 ? sessionMon / costPerMin : 0;
   const live = state.phase === "live";
-  const busy = state.phase === "funding" || state.phase === "warming";
-  const amount = Math.min(lockMon, spendable);
-  const sliderMax = Math.max(spendable, MIN_LOCK_MON);
   const liveRunwaySec = state.stats?.runwaySec;
 
   // capture follows the live phase
@@ -203,6 +312,26 @@ export function Broadcaster() {
                 {state.sessionBalanceWei === undefined ? "…" : sessionMon.toFixed(3)}
                 <em>MON</em>
               </span>
+              {!live && (
+                <div className="vault-actions">
+                  <button
+                    className="primary"
+                    disabled={state.phase !== "ready"}
+                    onClick={() => setLockOpen(true)}
+                  >
+                    Lock funds
+                  </button>
+                  {sessionMon > 0.01 && (
+                    <button
+                      className="ghost"
+                      disabled={state.phase !== "ready"}
+                      onClick={sweepBack}
+                    >
+                      Unlock funds
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
             <div className="vault-cell vault-cell-end">
               <span className="vault-label">Runway</span>
@@ -217,83 +346,16 @@ export function Broadcaster() {
             </div>
           </div>
 
-          {!live && (
-            <div className="vault-body">
-              <div className="lock-head">
-                <span className="vault-label">Lock from wallet</span>
-                <span className="vault-sub">{spendable.toFixed(3)} MON available</span>
-              </div>
-
-              <div className="lock-slider">
-                <input
-                  type="range"
-                  min={0}
-                  max={sliderMax}
-                  step={0.1}
-                  value={amount}
-                  disabled={spendable <= 0 || busy}
-                  style={{ "--fill": `${(amount / sliderMax) * 100}%` } as React.CSSProperties}
-                  onChange={(e) => setLockMon(Number(e.target.value))}
-                />
-                <input
-                  type="number"
-                  className="lock-amount"
-                  min={0}
-                  max={spendable}
-                  step={0.1}
-                  value={Number(amount.toFixed(3))}
-                  disabled={spendable <= 0 || busy}
-                  onChange={(e) => setLockMon(Math.max(0, Number(e.target.value) || 0))}
-                />
-                <span className="lock-unit">MON</span>
-              </div>
-
-              <div className="lock-picks">
-                {PCT_PICKS.map((p) => (
-                  <button
-                    key={p}
-                    className="pick"
-                    disabled={spendable <= 0 || busy}
-                    // floored to the slider's step so the two controls always agree
-                    onClick={() => setLockMon(Math.floor((spendable * p) / 10) / 10)}
-                  >
-                    {p === 100 ? "Max" : `${p}%`}
-                  </button>
-                ))}
-                <span className="lock-preview">
-                  {amount >= MIN_LOCK_MON
-                    ? `adds ${fmtRunway(amount / costPerMin)} of streaming`
-                    : `minimum ${MIN_LOCK_MON} MON`}
-                </span>
-              </div>
-
-              <div className="vault-actions">
-                <button
-                  className="primary"
-                  disabled={state.phase !== "ready" || amount < MIN_LOCK_MON}
-                  onClick={() => void fund(Number(amount.toFixed(4)))}
-                >
-                  {state.phase === "funding"
-                    ? "Check your wallet…"
-                    : state.phase === "warming"
-                      ? "Warming up (3 blocks)…"
-                      : "Lock funds"}
-                </button>
-                <button
-                  className="ghost"
-                  disabled={state.phase !== "ready" || sessionMon <= 0.01}
-                  onClick={sweepBack}
-                >
-                  Unlock {sessionMon > 0.01 ? `${sessionMon.toFixed(3)} MON` : "funds"}
-                </button>
-                <span className="vault-note">
-                  Locked MON lives in your session key and pays for frames. Unlocking returns
-                  whatever is left to your wallet in one transaction.
-                </span>
-              </div>
-            </div>
-          )}
         </div>
+      )}
+
+      {lockOpen && (
+        <LockDialog
+          spendable={spendable}
+          costPerMin={costPerMin}
+          phase={state.phase}
+          onClose={() => setLockOpen(false)}
+        />
       )}
 
       {!live && state.phase !== "sweeping" && (

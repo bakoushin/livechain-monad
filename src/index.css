@@ -492,14 +492,43 @@ h2 {
   font-family: ui-monospace, monospace;
 }
 
-.vault-body {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--edge);
+/* lock dialog */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 6, 11, 0.72);
+}
+.modal {
+  width: min(520px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
+.modal-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 2px;
+}
+.modal-actions .ghost {
+  padding: 8px 14px;
+}
+
 .lock-head {
   display: flex;
   justify-content: space-between;
@@ -551,14 +580,13 @@ h2 {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin-top: 6px;
+  margin-top: 12px;
 }
 .vault-actions .ghost {
   padding: 8px 14px;
 }
 .vault-note {
-  flex: 1 1 240px;
-  max-width: 420px;
+  margin: 0;
   font-size: 12px;
   color: var(--dim);
   line-height: 1.45;
