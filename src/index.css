@@ -203,9 +203,13 @@ h2 {
   font: inherit;
   font-size: 13px;
 }
-.ghost:hover {
+.ghost:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--dim);
+}
+.ghost:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .empty-state {

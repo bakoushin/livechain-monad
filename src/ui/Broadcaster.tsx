@@ -306,7 +306,7 @@ export function Broadcaster() {
               {!live && (
                 <div className="vault-actions">
                   <button
-                    className="primary"
+                    className="ghost"
                     disabled={state.phase !== "ready"}
                     onClick={() => setLockOpen(true)}
                   >
