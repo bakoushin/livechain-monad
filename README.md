@@ -1,85 +1,55 @@
 # LiveChain
 
 **Live video where the blockchain is the only thing between sender and viewer.**
-Webcam frames are written to Monad testnet as transaction calldata and played
-back from event logs. No backend, no indexer, no CDN — the whole app is static
-files in your browser talking to an RPC endpoint.
+Webcam frames go out as transaction calldata and come back as event logs. No
+backend, no indexer, no CDN — just static files in your browser talking to an
+RPC endpoint.
 
 - **Live app:** https://livechain-monad.vercel.app
-- **Testnet MON:** https://faucet.monad.xyz — you need some to stream; watching is free
+- **Pitch deck:** [`docs/index.html`](docs/index.html) — arrow keys or click to advance; ⌘P → Save as PDF for one slide per page
+- **Testnet MON:** https://faucet.monad.xyz — needed to stream; watching is free
 - **Contract:** [`0x7B52e0022F4Ba5696eA891E4C26074AE90FEE533`](https://testnet.monadexplorer.com/address/0x7B52e0022F4Ba5696eA891E4C26074AE90FEE533) on Monad testnet (10143)
 
----
+## Why
 
-## Why build this
+Nobody can feel a benchmark. "10,000 TPS" and "300 ms blocks" are numbers only
+engineers can interpret; everyone else takes them on faith.
 
-**A benchmark anyone can read.** Chain performance is normally reported in
-numbers only engineers can interpret — "2,000 TPS", "400 ms blocks", "p95 465
-ms". Video needs no interpretation layer: if the picture moves smoothly the
-chain is keeping up, and if it stutters it isn't. The frame rate *is* the
-throughput figure, and the delay between someone waving at their camera and the
-pixels appearing *is* the latency figure.
+Video needs no interpretation layer. If the picture moves smoothly the chain is
+keeping up, and if it stutters it isn't. The frame rate *is* the throughput
+number; the wave-to-pixel delay *is* the latency number.
 
-**Because the measurements came first.** This app exists because a
-[measurement study](../video-study/HANDOFF.md) established the numbers against
-the live chain rather than a spec sheet:
+It works here because a [measurement study](../video-study/HANDOFF.md) checked
+first, against the live chain: ~300–400 ms blocks, a fixed 100 gwei base fee, a
+150M-gas block running at 0.3% utilisation, and **p50 287 ms from send to log**
+over a WebSocket. Sub-second delivery into a nearly empty block is what makes
+live video plausible — on 12-second blocks it would be a slideshow.
 
-| | measured |
-|---|---|
-| Block time | ~300–400 ms |
-| Base fee | fixed 100 gwei, never moves |
-| Block gas limit | 150,000,000 — running at ~0.3% utilisation |
-| Calldata gas | ~39.93 per non-zero byte |
-| Send → log over WebSocket | **p50 287 ms, p95 465 ms** |
-| Burst tolerance | 200/200 frames accepted; 40 in a single block |
-| Log retention | full archive — frames read back intact from 14,725 blocks ago |
-
-Sub-second glass-to-glass and a nearly empty 150M-gas block are the two facts
-that make live video plausible here. On a chain with 12-second blocks this would
-be a slideshow; on a congested one it would be unaffordable.
-
-**No backend, on purpose.** Everything runs client-side, so the latency claim is
-honest — there is no server buffering, transcoding or caching between the two
-browsers. Discovery works the same way: subscribe to every `Frame` log, treat
-any `streamId` seen recently as live, backfill 100 blocks on load. No database,
-no indexer, nothing to trust.
-
-**Cost you can see.** Onchain data isn't free, and a demo that hides that is
-lying. Every frame has a price, so the UI shows MON/min and how many minutes of
-runway your balance buys *before* you start, then burns it down in front of you
-while you stream.
-
-**It doubles as a load generator with a legible output.** 90×90 in colour at 25
-fps is ~8 frames in every block, sustained — a real load on a public testnet,
-where the picture itself tells you whether the chain absorbed it.
-
----
+And no backend, on purpose: nothing buffers, transcodes or caches between the
+two browsers, so the latency you see is the network's, not a server's.
 
 ## How it works
 
-**Watching** — one WebSocket subscription to all `FrameCast2` logs plus a
+**Watching** — one WebSocket subscription to every `FrameCast2` log, plus a
 100-block `eth_getLogs` backfill on load. Any `streamId` seen in the last 8 s is
-live, and a stream leaves the grid about a second after its final frame. Frames
-arrive in per-block bursts (25 fps lands ~8–10 frames at once every ~400 ms), so
-a jitter buffer re-spaces them at the rate inferred from the sender's own clock.
+live. Frames arrive in per-block bursts (25 fps lands ~8–10 at once every
+~400 ms), so a jitter buffer re-spaces them at the rate inferred from the
+sender's own clock.
 
 **Streaming** — connect a wallet, sign once to derive a deterministic throwaway
 **session key**, lock MON into it with one popup, then a Web Worker signs and
-submits every frame popup-free. Unlocking returns whatever is left in a single
-transaction. The key is derived from your wallet signature, so the same wallet
-always recovers the same key — nothing gets stranded.
+submits every frame popup-free. Unlocking returns the remainder in a single
+transaction. The key comes from your wallet signature, so the same wallet always
+recovers it — nothing gets stranded.
 
-**Codec** — frames are quantised to 16 greys (4bpp) or RGB332 (8bpp) with 4×4
-Bayer dithering, packed into calldata, and decoded straight from the log payload
-by viewers. The quality tiles in the UI are drawn through this same codec at
-each preset's real resolution, so the tile shows exactly what the chain carries.
+**Codec** — 16 greys (4bpp) or RGB332 (8bpp) with 4×4 Bayer dithering, packed
+into calldata and decoded straight from the log payload. The quality tiles in
+the UI are drawn through this same codec at each preset's real resolution.
 
----
+## Cost
 
-## Quality and cost
-
-Frame rate is the expensive axis: at a fixed size, doubling fps doubles the
-burn. Runway is from a 200 MON balance.
+It's expensive — and the UI says so before you start, then burns the number down
+while you stream. Runway is from a 200 MON balance.
 
 | preset | payload | MON/min | runway |
 |---|---|---|---|
@@ -88,49 +58,40 @@ burn. Runway is from a 200 MON balance.
 | 90×90 gray · 15 fps | 4 KB | 18.0 | 11 min |
 | 90×90 colour · 25 fps | 8.1 KB | 55.9 | 3.6 min |
 
-Gas is charged on the **limit**, not on usage, so limits are set tightly from
-the calibrated formula `gas = ceil((24640 + 39.93 × bytes) × 1.02)` at a 105
-gwei effective price. Treat 25 fps as a burst rather than something to leave
-running — the faucet refills at roughly 60 MON/hour.
+Gas is charged on the **limit**, not usage, so limits come tightly from
+`gas = ceil((24640 + 39.93 × bytes) × 1.02)` at 105 gwei effective. Treat 25 fps
+as a burst: the faucet refills at roughly 60 MON/hour.
 
-Verified end to end at the top tier: 199 frames at 90×90 colour 25 fps, **0
-rejected**, all 199 included on chain (median 8 per block), all 199 rendered by
-the player at 23.5 fps.
+Verified at the top tier: 199 frames at 90×90 colour 25 fps, **0 rejected**, all
+included on chain (median 8 per block) and all rendered by the player at
+23.5 fps.
 
----
-
-## Run locally
+## Run
 
 ```sh
 pnpm install
-cp .env.example .env   # fill VITE_RPC_URL, VITE_WSS_URL, VITE_CONTRACT
+cp .env.example .env   # VITE_RPC_URL, VITE_WSS_URL, VITE_CONTRACT
 pnpm dev
 pnpm build             # typecheck + production bundle
-npx vitest run         # codec, log decoder and jitter buffer tests
+npx vitest run         # codec, log decoder, jitter buffer
 ```
 
-## Deploy
+Deploy is static: build `pnpm build`, output `dist/`, SPA rewrite in
+`vercel.json`, the three `VITE_*` vars in the project. No serverless functions.
 
-Static SPA: build `pnpm build`, output `dist/`, SPA rewrite in `vercel.json`.
-Set `VITE_RPC_URL`, `VITE_WSS_URL` and `VITE_CONTRACT` in the Vercel project.
-There are no serverless functions in the data path.
+- `scripts/deploy.sh` — deploys `FrameCast2` using `DEPLOYER_PK` from `.env`.
+  The deployer needs **> 10 MON**: below that floor Monad throttles
+  balance-reducing transactions to about one per three blocks.
+- `scripts/test-emitter.mjs` — synthetic broadcaster, for the viewer without a
+  camera or wallet: `node scripts/test-emitter.mjs --w 90 --h 90 --fps 3 --minutes 2`
 
-## Scripts
-
-- `scripts/deploy.sh` — build and deploy `FrameCast2` with `DEPLOYER_PK` from
-  `.env`. The deployer must hold **> 10 MON**: below that floor Monad throttles
-  balance-reducing transactions to roughly one per three blocks.
-- `scripts/test-emitter.mjs` — synthetic broadcaster (plasma + frame counter)
-  for exercising the viewer without a camera or wallet:
-  `node scripts/test-emitter.mjs --w 90 --h 90 --fps 3 --minutes 2`
-
-## Things worth knowing
+## Worth knowing
 
 - **Testnet only.** Frames are public and permanent, and the stream name and
-  session-key address stay linkable to your wallet forever.
-- **Keep the tab visible while streaming.** Browsers throttle timers in hidden
-  tabs; the app detects it and says so rather than quietly reporting a low rate.
+  session-key address stay linkable to your wallet.
+- **Keep the tab visible while streaming** — browsers throttle timers in hidden
+  tabs, and the app says so rather than quietly reporting a low rate.
 - **Unlocking waits for quiet.** Returning MON is a value transfer, which below
-  10 MON only lands via the "emptying transaction" exception — nothing sent for
-  three blocks, then a single transfer. The app handles that wait for you.
+  10 MON only lands via the "emptying transaction" exception: nothing sent for
+  three blocks, then one transfer. The app handles the wait.
 - Never paste a real private key anywhere near this project.
