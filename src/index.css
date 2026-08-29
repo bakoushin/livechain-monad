@@ -39,7 +39,14 @@ h1 {
   font-family: Syne, system-ui, sans-serif;
   font-weight: 800;
   font-size: 40px;
+  line-height: 1;
   letter-spacing: -0.01em;
+  /* badge rides the top of the wordmark, and drops below it (centred) when it can't fit */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px 12px;
 }
 
 
@@ -47,13 +54,14 @@ h1 {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-weight: 600;
   font-size: 12px;
+  line-height: 1.4;
   letter-spacing: 0;
-  vertical-align: middle;
   background: var(--accent);
   color: #fff;
   border-radius: 6px;
   padding: 2px 8px;
-  margin-left: 8px;
+  /* nudge past the font's internal leading so it lines up with the cap height */
+  margin-top: 3px;
 }
 
 .tagline {
@@ -215,6 +223,13 @@ h2 {
 /* the connect / sign gate: button sits optically centred in the panel */
 .empty-state.gate {
   padding: 44px 28px 36px;
+}
+/* waiting on the wallet: a statement, not a dead button */
+.empty-state.gate .pending {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 17px;
+  margin: 6px auto;
 }
 
 .banner {

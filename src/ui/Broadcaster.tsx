@@ -101,19 +101,15 @@ export function Broadcaster() {
   if (!state.sessionAddress) {
     return (
       <div className="empty-state gate">
-        <button
-          className="primary"
-          disabled={state.phase === "deriving"}
-          onClick={() => void deriveKey()}
-        >
-          {state.phase === "deriving"
-            ? "Check your wallet — sign to continue"
-            : "Sign to create your session key"}
-        </button>
+        {state.phase === "deriving" ? (
+          <p className="pending">Check your wallet — sign to continue</p>
+        ) : (
+          <button className="primary" onClick={() => void deriveKey()}>
+            Sign to create your session key
+          </button>
+        )}
         <p>
-          One signature derives a throwaway session key — deterministic, so the same wallet always
-          gets the same key back. It signs frames inside a worker, so streaming needs no further
-          popups. Nothing is sent on chain by this step.
+          We need to create a session key for streaming. Nothing is sent on chain by this step.
         </p>
         {state.error && <p className="warn">{state.error}</p>}
       </div>
