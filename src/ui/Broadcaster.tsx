@@ -18,7 +18,7 @@ import { hasInjectedWallet } from "../wallet/connect";
 import { subscribeFrames, useRegistry } from "../watch/registry";
 import { paintFrame } from "./paint";
 import { renderPresetTile } from "./presetTile";
-import { useTabHidden } from "./HiddenTabBanner";
+import { pushToast } from "./toast";
 
 // leaves room for the transfer's own gas (21000 x 150 gwei) plus a margin
 const WALLET_GAS_HEADROOM_MON = 0.02;
@@ -184,7 +184,6 @@ export function Broadcaster() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const captureRef = useRef<CaptureHandle | null>(null);
   const [lockOpen, setLockOpen] = useState(false);
-  const tabHidden = useTabHidden();
 
   const preset = PRESETS[state.presetId];
   const costPerMin = monPerMinute(preset);
@@ -194,6 +193,34 @@ export function Broadcaster() {
   const runwayMin = costPerMin > 0 ? sessionMon / costPerMin : 0;
   const live = state.phase === "live";
   const liveRunwaySec = state.stats?.runwaySec;
+
+  // one-shot events surface as toasts, then clear so a repeat fires again
+  useEffect(() => {
+    if (!state.error) return;
+    pushToast("warn", state.error);
+    useBroadcaster.setState({ error: undefined });
+  }, [state.error]);
+
+  useEffect(() => {
+    if (!state.sweptMon) return;
+    pushToast("ok", `Unlocked ${Number(state.sweptMon).toFixed(4)} MON back to your wallet.`);
+    useBroadcaster.setState({ sweptMon: undefined });
+  }, [state.sweptMon]);
+
+  useEffect(() => {
+    if (!state.stopReason) return;
+    pushToast("warn", `Stream auto-stopped (${state.stopReason}).`);
+    useBroadcaster.setState({ stopReason: undefined });
+  }, [state.stopReason]);
+
+  useEffect(() => {
+    if (!state.wasHiddenWhileLive) return;
+    pushToast(
+      "warn",
+      "This tab was backgrounded while live — the browser throttled capture, so the frame rate dropped below target. Keep the tab visible while streaming.",
+    );
+    useBroadcaster.setState({ wasHiddenWhileLive: false });
+  }, [state.wasHiddenWhileLive]);
 
   // capture follows the live phase
   useEffect(() => {
@@ -239,7 +266,6 @@ export function Broadcaster() {
         {!hasInjectedWallet() && (
           <p className="tile-sub">No injected wallet found — install MetaMask.</p>
         )}
-        {state.error && <p className="warn">{state.error}</p>}
       </div>
     );
   }
@@ -256,30 +282,12 @@ export function Broadcaster() {
           </button>
         )}
         <p>We need to create a session key for streaming. Nothing is sent on chain by this step.</p>
-        {state.error && <p className="warn">{state.error}</p>}
       </div>
     );
   }
 
   return (
     <div className="broadcaster">
-      {state.error && <div className="banner warn">{state.error}</div>}
-      {state.stopReason && (
-        <div className="banner warn">stream auto-stopped ({state.stopReason})</div>
-      )}
-      {state.sweptMon && (
-        <div className="banner ok">
-          Unlocked {Number(state.sweptMon).toFixed(4)} MON back to your wallet.
-        </div>
-      )}
-      {live && tabHidden && <span />}
-      {state.wasHiddenWhileLive && (
-        <div className="banner warn">
-          This tab was backgrounded while live — the browser throttled capture, so the achieved
-          frame rate dropped below target. Keep the tab visible while streaming.
-        </div>
-      )}
-
       {!live && state.phase !== "sweeping" && (
         <div className="controls">
           <label>

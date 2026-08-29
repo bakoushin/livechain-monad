@@ -3,6 +3,7 @@ import { startRegistry, useRegistry } from "../watch/registry";
 import { Broadcaster } from "./Broadcaster";
 import { Player } from "./Player";
 import { StreamGrid } from "./StreamGrid";
+import { Toasts } from "./Toasts";
 import { WalletBar } from "./WalletBar";
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
         <Broadcaster />
       </section>
 
+      <Toasts />
     </div>
   );
 }

@@ -236,19 +236,68 @@ h2 {
   margin: 6px auto;
 }
 
-.banner {
-  border-radius: 10px;
-  padding: 10px 14px;
-  margin: 12px 0;
-  font-size: 14px;
-}
-.banner.warn,
 .warn {
   color: var(--warn);
 }
-.banner.warn {
-  background: rgba(255, 179, 71, 0.08);
-  border: 1px solid rgba(255, 179, 71, 0.35);
+
+/* toasts: events float above the page instead of pushing it around */
+.toasts {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  max-width: min(560px, 92vw);
+  padding: 11px 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  color: var(--text);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+  animation: toast-in 0.18s ease-out;
+}
+.toast.ok {
+  color: var(--live);
+  background: rgba(16, 38, 28, 0.97);
+  border-color: rgba(53, 208, 127, 0.45);
+}
+.toast.warn {
+  color: var(--warn);
+  background: rgba(42, 32, 18, 0.97);
+  border-color: rgba(255, 179, 71, 0.45);
+}
+.toast.leaving {
+  animation: toast-out 0.18s ease-in forwards;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toast.leaving {
+    animation: none;
+  }
 }
 
 /* one flat row: address ∙ balance ∙ Disconnect — height reserved even when empty */
