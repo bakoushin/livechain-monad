@@ -29,8 +29,17 @@ function fmtRunway(minutes: number): string {
   return minutes < 1 ? `${Math.round(minutes * 60)} s` : `${minutes.toFixed(1)} min`;
 }
 
-function QualityCard({ id, active }: { id: PresetId; active: boolean }) {
+function QualityCard({
+  id,
+  active,
+  balanceMon,
+}: {
+  id: PresetId;
+  active: boolean;
+  balanceMon: number;
+}) {
   const p = PRESETS[id];
+  const perMin = monPerMinute(p);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (ref.current) renderPresetTile(ref.current, p.width, p.height, p.bpp);
@@ -46,9 +55,9 @@ function QualityCard({ id, active }: { id: PresetId; active: boolean }) {
           {p.width}×{p.height}
         </span>
         <span className="qcard-spec">
-          {p.bpp === 8 ? "Color" : "Grayscale"}
+          {p.bpp === 8 ? "Color" : "Grayscale"} · {p.fps} fps
           <br />
-          {p.fps} fps · {monPerMinute(p).toFixed(2)} MON/min
+          {fmtRunway(balanceMon / perMin)} @ {perMin.toFixed(2)} MON/min
         </span>
       </span>
     </button>
@@ -292,7 +301,12 @@ export function Broadcaster() {
           <span className="vault-label">Quality</span>
           <div className="quality-grid">
             {Object.values(PRESETS).map((p) => (
-              <QualityCard key={p.id} id={p.id} active={p.id === state.presetId} />
+              <QualityCard
+                key={p.id}
+                id={p.id}
+                active={p.id === state.presetId}
+                balanceMon={sessionMon}
+              />
             ))}
           </div>
         </div>
