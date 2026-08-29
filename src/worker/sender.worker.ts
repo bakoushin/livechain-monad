@@ -223,7 +223,8 @@ async function start(config: StartConfig) {
 // Sweep: value transfers ARE gated by the reserve floor below 10 MON — the
 // only path is the "emptying transaction" exception: nothing sent for 3
 // blocks (~1.2 s), then a single transfer of the full remaining balance.
-async function sweep(to: `0x${string}`) {
+async function sweep(to: `0x${string}`, sessionPk: `0x${string}`) {
+  account = privateKeyToAccount(sessionPk);
   post({ type: "sweeping" });
   const quietMs = () => Date.now() - lastSendAt;
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -278,7 +279,7 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
       stopStreaming("user");
       break;
     case "sweep":
-      void sweep(msg.to);
+      void sweep(msg.to, msg.sessionPk);
       break;
   }
 };

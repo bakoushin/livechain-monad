@@ -229,7 +229,7 @@ h2 {
   padding: 44px 28px 36px;
 }
 /* waiting on the wallet: a statement, not a dead button */
-.empty-state.gate .pending {
+.empty-state .pending {
   color: var(--text);
   font-weight: 700;
   font-size: 17px;

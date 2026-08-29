@@ -274,6 +274,6 @@ export function stopStreaming(): void {
 
 export function sweepBack(): void {
   const s = useBroadcaster.getState();
-  if (!s.walletAddress) return;
-  send({ type: "sweep", to: s.walletAddress });
+  if (!s.walletAddress || !session) return;
+  send({ type: "sweep", to: s.walletAddress, sessionPk: session.privateKey });
 }

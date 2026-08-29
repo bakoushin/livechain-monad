@@ -16,7 +16,9 @@ export type ToWorker =
   | { type: "start"; config: StartConfig }
   | { type: "frame"; seq: number; payload: ArrayBuffer } // transferable
   | { type: "stop" }
-  | { type: "sweep"; to: `0x${string}` };
+  // sessionPk travels with the sweep so unlocking works even if this worker
+  // never started a stream (nothing else would have given it the key)
+  | { type: "sweep"; to: `0x${string}`; sessionPk: `0x${string}` };
 
 export interface WorkerStats {
   queued: number;

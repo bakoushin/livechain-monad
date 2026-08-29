@@ -377,7 +377,10 @@ export function Broadcaster() {
       )}
 
       {state.phase === "sweeping" && (
-        <div className="empty-state">Waiting 3 quiet blocks, then unlocking your funds…</div>
+        <div className="empty-state">
+          <p className="pending">Unlocking funds…</p>
+          <p>Returning the whole remaining balance to your wallet in one transaction.</p>
+        </div>
       )}
 
       <div className="cam-row" style={{ display: live ? undefined : "none" }}>
